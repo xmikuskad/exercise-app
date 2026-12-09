@@ -39,7 +39,7 @@ SLOVAK_NAMES = {
 }
 PRIORITIES = {key: (priority, title) for priority, title, catalog in PRIORITY for key in catalog}
 DUMBBELL_LOAD = {'goblet', 'dbpress', 'incline', 'dbrow', 'supportedrow', 'lateral', 'biceps', 'hammer',
-                 'dbshoulder', 'preacher'}
+                 'dbshoulder', 'preacher', 'pullover'}
 BODYWEIGHT = {
     'sit', 'push', 'bridge', 'split', 'calfstanding', 'singlecalf', 'deadbug',
     'plank', 'sideplank', 'birddog', 'reversecrunch', 'bodyweightsquat', 'reverselunge',

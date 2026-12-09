@@ -10,6 +10,7 @@ STRENGTH_DEMOS = {
     'extension': 'leg-extension.html', 'hipthrust': 'bodyweight-hip-thrust',
     'abduction': 'hip-abduction-machine.html', 'calfseated': 'seated-calf-raise.html',
     'dbpress': 'dumbbell-bench-press.html', 'incline': 'incline-dumbbell-bench-press.html',
+    'pullover': 'dumbbell-pullover.html',
     'straightpull': 'straight-arm-lat-pull-down.html', 'shoulderpress': 'machine-shoulder-press',
     'lateral': 'dumbbell-lateral-raise.html', 'biceps': 'standing-dumbbell-curl.html',
     'hammer': 'standing-hammer-curl.html',

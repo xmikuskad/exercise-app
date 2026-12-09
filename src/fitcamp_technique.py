@@ -100,6 +100,11 @@ TECHNIQUE = {
         'Sleduj tlak hrudníka na opierke. Má zostať približne rovnaký od spustenia až po príťah. Lakte idú dozadu šikmo popri tele. Činky veď s malým odstupom od lavičky.',
         'Ak sa pri zdvihu odlepuje hrudník alebo sa krk zakláňa, uber záťaž. Ak činky nemajú miesto, uprav sklon a postoj, prípadne použi spodnú kladku.',
     ),
+    'pullover': (
+        'Začni s ľahkou činkou. Opri chodidlá, hlavu a chrbát, skontroluj pevný úchop oboma rukami a nechaj lakte mierne pokrčené.',
+        'Sleduj oblúk rúk z ramien. Lakte ostávajú podobne pokrčené a rebrá sa pri spúšťaní nezdvíhajú.',
+        'Skráť rozsah, ak sa začínajú prehýbať kríže. Ak cítiš bolesť v ramene, zastav.',
+    ),
     'straightpull': (
         'Chyť ľahkú tyč oboma rukami a odstúp tak ďaleko, aby bola kladka v zábere pred telom. Nájdeš mierny predklon, pri ktorom môžeš nechať lakte jemne pokrčené.',
         'Zapamätaj si uhol lakťa na začiatku a nechaj ho takmer rovnaký celý pohyb. Ruky idú oblúkom k stehnám. Ramená a trup sa pri návrate nesmú nechať vytrhnúť hore.',
