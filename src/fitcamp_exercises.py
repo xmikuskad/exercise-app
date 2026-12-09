@@ -62,11 +62,14 @@ EXERCISES = {
         'S nádychom veď hrudník k opore a lakte šikmo dozadu, asi 30–60° od trupu. S výdychom sa odtlač späť. Ramená drž pohodlne a chrbát stabilný.',
         'Prepadávanie bokov, vysúvanie hlavy a lakte priamo do strán. Použi vyššiu oporu, aby si udržal techniku.',
         'Pri rozcvičke začni pri stene. Ak použiješ lavičku, over, že sa pod tlakom neposúva.'),
-    'dbrow': ('Príťah jednoručky s oporou', 'Supported Dumbbell Row · horný chrbát a biceps',
+    'dbrow': ('Príťah jednoručky s oporou', 'Supported Dumbbell Row / One-Arm Dumbbell Row / príťah s kolenom na lavičke / príťah s oporou kolena · horný chrbát a biceps',
         ('Činka visí pod ramenom', 'Lakeť smeruje k boku'),
         'Potrebuješ jednu ľahkú jednoručku a pevnú lavičku.',
         'Opri jednu dlaň o lavičku, obe chodidlá nechaj na zemi, prípadne jedno posuň mierne dozadu. Pokrč kolená, mierne sa predkloň z bedier a drž chrbát stabilný. Činka visí v opačnej ruke pod ramenom, dlaň k telu.',
         'S výdychom potiahni lakeť smerom k boku, činka ide k spodným rebrám. Hrudník aj panvu drž bez otáčania. S nádychom spusti činku pomaly pod rameno. Potom zopakuj na druhej strane.',
         'Otáčanie hrudníka, švih a ťahanie ramena k uchu. Zvoľ ľahšiu činku alebo skráť ťah.',
-        'Začni slabšou stranou a na druhej urob rovnaký počet opakovaní. Pauzu si daj po oboch stranách, prípadne aj medzi nimi, ak ju potrebuješ.'),
+        '<strong>Príťah s kolenom na lavičke.</strong> Dlaň aj koleno na tej istej strane opri o lavičku. '
+        'Druhé chodidlo nechaj na zemi vedľa lavičky. Voľnou rukou ťahaj činku k spodným rebrám, lakeť smeruje k boku. '
+        'Hrudník a panvu neotáčaj. Po sérii vymeň strany. '
+        '<a href="https://www.youtube.com/watch?v=ze6J_KJtJJ8" target="_blank" rel="noopener noreferrer">Video variantu s kolenom na lavičke ↗</a>'),
 }

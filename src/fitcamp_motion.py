@@ -24,7 +24,7 @@ ARCS = {
     'curl': ((6,5),(7,6)), 'pronecurl': ((6,5),(7,6)), 'extension': ((6,5),(7,6)),
     'deadbug': ((3,1),(4,3)), 'lat': ((3,1),(4,3)),
     'calfstanding': ((6,7),), 'calfseated': ((6,7),),
-    'straightpull': ((3,1),(4,3)), 'lateral': ((3,1),(4,3)),
+    'pullover': ((3,1),(4,3)), 'straightpull': ((3,1),(4,3)), 'lateral': ((3,1),(4,3)),
     'biceps': ((4,3),), 'hammer': ((4,3),), 'pushdown': ((4,3),), 'overhead': ((4,3),),
     'singlecalf': ((6,7),), 'cablecurl': ((4,3),), 'preacher': ((4,3),), 'singletricep': ((4,3),),
 }
@@ -50,6 +50,7 @@ PRACTICE_CAPTIONS = {
     'lat': 'Sleduj lakeť smerujúci dole. Tyč ide pred tvárou.',
     'dbrow': 'Oporná dlaň ostáva na lavičke. Po sérii vymeň strany.',
     'supportedrow': 'Hrudník ostáva na opierke. Obe ruky sa pohybujú spolu.',
+    'pullover': 'Jednu činku drž oboma rukami. Sleduj oblúk rúk a takmer nemenný uhol lakťov.',
     'straightpull': 'Sleduj oblúk rúk od výšky ramien k stehnám pri miernom ohnutí lakťov.',
     'shoulderpress': 'Sleduj zdvih z úrovne ramien. Chrbát zostáva opretý.',
     'lateral': 'Pohľad spredu. Obe ruky končia približne na úrovni ramien alebo nižšie.',

@@ -54,6 +54,7 @@ ROLES = {
     'lat': ('lat', 'teres trap biceps brach brad'),
     'dbrow': ('lat rhomb trap', 'drear biceps brach brad'),
     'supportedrow': ('lat rhomb trap', 'drear biceps brach brad'),
+    'pullover': ('pec lat', 'teres serr triceps'),
     'straightpull': ('lat', 'teres drear triceps trans'),
     'shoulderpress': ('dfront dside', 'triceps trap serr'),
     'lateral': ('dside', 'trap dfront'),

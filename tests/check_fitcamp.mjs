@@ -131,7 +131,7 @@ try {
       sources: performance.getEntriesByType('resource').filter(r => !r.name.startsWith('data:')).length
     };
   })()`);
-  assert.deepEqual(rendered, {images:107, landscapeOverflow:false, missingTargets:0, sources:0});
+  assert.deepEqual(rendered, {images:109, landscapeOverflow:false, missingTargets:0, sources:0});
   assert.equal(await inspect(`[...document.querySelectorAll('.card')].every(card =>
     card.querySelector('.exercise-name .english-name[lang=en]').textContent.startsWith('(') &&
     card.querySelector('.exercise-name .english-name[lang=en]').textContent.endsWith(')') &&
@@ -155,9 +155,9 @@ try {
   await screenshot('fitcamp-checkpoints.png');
   assert.equal(await inspect(`[...document.querySelectorAll('video')].every(video =>
     !video.hasAttribute('src') && video.dataset.src.startsWith('data:video/mp4;base64,'))`), true);
-  assert.equal(await inspect(`document.querySelectorAll('.demo-source[href^="https://"]').length`), 54);
-  assert.equal(await inspect(`document.querySelectorAll('.card .priority').length`), 53);
-  assert.equal(await inspect(`document.querySelectorAll('.card .muscle-map img').length`), 53);
+  assert.equal(await inspect(`document.querySelectorAll('.demo-source[href^="https://"]').length`), 55);
+  assert.equal(await inspect(`document.querySelectorAll('.card .priority').length`), 54);
+  assert.equal(await inspect(`document.querySelectorAll('.card .muscle-map img').length`), 54);
   assert.equal(await inspect(`document.querySelector('#history-results').hidden`), true);
   assert.equal(await inspect(`document.querySelectorAll('.category').length`), 9);
   assert.equal(await inspect(`[...document.querySelectorAll('.category')].every(group => group.querySelector('.base'))`), true);
@@ -205,7 +205,7 @@ try {
     }
     return results;
   })()`);
-  assert.equal(clipTest.length, 54);
+  assert.equal(clipTest.length, 55);
   assert.deepEqual(clipTest.filter(clip => !clip.ok), []);
   await inspect(`document.querySelector("#press a[href='#sit']").click()`);
   await delay(250);
@@ -233,8 +233,14 @@ try {
   await inspect(`testSearch.value = 'low row'; testSearch.dispatchEvent(new Event('input'))`);
   assert.equal(await inspect(`document.querySelectorAll('.card:not([hidden])').length`), 1);
   assert.equal(await inspect(`document.querySelector('.card:not([hidden])').id`), 'row');
+  await inspect(`testSearch.value = 'pullover'; testSearch.dispatchEvent(new Event('input'))`);
+  assert.equal(await inspect(`document.querySelector('.card:not([hidden])').id`), 'pullover');
+  assert.equal(await inspect(`document.querySelector('#pullover').dataset.loadBasis`), 'per_dumbbell');
+  await inspect(`testSearch.value = 'príťah s kolenom na lavičke'; testSearch.dispatchEvent(new Event('input'))`);
+  assert.equal(await inspect(`document.querySelector('.card:not([hidden])').id`), 'dbrow');
+  assert.equal(await inspect(`document.querySelector('#dbrow a[href$="ze6J_KJtJJ8"]')?.textContent.includes('kolenom')`), true);
   await inspect(`document.querySelector('#recent-items a').click()`);
-  assert.equal(await inspect(`document.querySelectorAll('.card:not([hidden])').length`), 53);
+  assert.equal(await inspect(`document.querySelectorAll('.card:not([hidden])').length`), 54);
 
   const pressButton = (id, button) =>
     inspect(`document.querySelector('#${id} .${button}').click()`);

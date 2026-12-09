@@ -2,7 +2,7 @@
 
 [Otvoriť aplikáciu](https://xmikuskad.github.io/exercise-app/)
 
-Mobilná príručka s 53 cvikmi pre voľný tréning aj tréning podľa šablóny. V histórii sa dá pozrieť vývoj výkonu, porovnať pokrytie svalov a nájsť cviky na chýbajúce partie. Cviky majú slovenské aj anglické názvy, vstavanú ukážku a odkaz na online príklad. Záznamy sa dajú exportovať do CSV alebo JSON.
+Mobilná príručka s 54 cvikmi pre voľný tréning aj tréning podľa šablóny. V histórii sa dá pozrieť vývoj výkonu, porovnať pokrytie svalov a nájsť cviky na chýbajúce partie. Cviky majú slovenské aj anglické názvy, vstavanú ukážku a odkaz na online príklad. Záznamy sa dajú exportovať do CSV alebo JSON.
 
 - [Zámer produktu a hlavné používateľské postupy](product/PRODUCT.md)
 - [Údržba, kompatibilita a nasadenie](product/MAINTAINING.md)
