@@ -57,6 +57,8 @@ export async function captureVisualAudit({command, inspect, waitFor, output}) {
     }
     await route('planovac');
     await inspect(`document.getElementById('load-plan-preset').click()`);
+    await waitFor(`location.hash === '#plan-editor-title' && !document.getElementById('plan-editor').hidden`,
+      'Plan editor did not open');
     await snap('planovac-editor');
     await inspect(`document.getElementById('plan-validation').scrollIntoView({block:'start'})`);
     await snap('planovac-svaly');

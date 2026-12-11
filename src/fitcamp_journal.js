@@ -5,7 +5,7 @@ function appStorageKey(key) {
 }
 
 const storageKey = appStorageKey('fitcamp-training-journal-v1');
-const cards = new Map(Array.from(document.querySelectorAll('details.card'), card => [card.id, card]));
+const cards = new Map(Array.from(document.querySelectorAll('.category .card'), card => [card.id, card]));
 const groups = Array.from(document.querySelectorAll('.category'));
 const search = document.getElementById('exercise-search');
 const dateInput = document.getElementById('training-date');
@@ -50,8 +50,28 @@ function encodeBackup() {
   return JSON.stringify({version:1, entries});
 }
 
-dateInput.value = today();
-dateInput.max = today();
+let journalDefaultDate = today();
+let journalDateWasEdited = false;
+dateInput.value = journalDefaultDate;
+dateInput.max = journalDefaultDate;
+
+function refreshJournalDate() {
+  const currentDate = today();
+  const defaultWasUntouched = !journalDateWasEdited && dateInput.value === journalDefaultDate;
+  journalDefaultDate = currentDate;
+  dateInput.max = currentDate;
+  for (const input of document.querySelectorAll('.edit-date input[type="date"]')) input.max = currentDate;
+  if (defaultWasUntouched) dateInput.value = currentDate;
+}
+
+dateInput.addEventListener('input', () => { journalDateWasEdited = true; });
+dateInput.addEventListener('change', () => { journalDateWasEdited = true; });
+dateInput.addEventListener('focus', refreshJournalDate);
+window.addEventListener('focus', refreshJournalDate);
+window.addEventListener('pageshow', refreshJournalDate);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') refreshJournalDate();
+});
 let entries = {};
 try {
   const saved = localStorage.getItem(storageKey);
@@ -108,6 +128,7 @@ for (const [id, card] of cards) {
   const recordDate = editDate.querySelector('input');
   const save = card.querySelector('.track .save');
   const cancel = card.querySelector('.cancel');
+  recordDate.addEventListener('focus', refreshJournalDate);
 
   function stopEditing() {
     editDate.hidden = true;
@@ -117,6 +138,7 @@ for (const [id, card] of cards) {
   }
 
   save.addEventListener('click', () => {
+    refreshJournalDate();
     const selectedDate = editDate.hidden ? dateInput : recordDate;
     const date = selectedDate.value;
     if (!isDate(date) || date > today()) {
@@ -201,42 +223,42 @@ backupInput.addEventListener('change', async () => {
 });
 
 const normalize = text => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'');
+const equipmentSearchAliases = new Map([
+  ['cable', 'kladka kladky kladke kladkou kladkovy cable'],
+]);
 const names = new Map(Array.from(cards, ([id, card]) => [id, normalize(
   card.querySelector('.exercise-name').textContent + ' ' +
   card.querySelector('.exercise-subtitle').textContent + ' ' + card.parentElement.dataset.group +
-  ' ' + card.dataset.aliases
+  ' ' + card.dataset.aliases + ' ' + (equipmentSearchAliases.get(card.dataset.equipmentKind) ?? '')
 )]));
 
-function filterCards() {
+function filterCards(visibleCard = null) {
   const terms = normalize(search.value.trim()).split(/\s+/).filter(Boolean);
   for (const [id, card] of cards) {
-    card.hidden = !terms.every(term => names.get(id).includes(term));
+    card.hidden = card !== visibleCard && !terms.every(term => names.get(id).includes(term));
   }
-  for (const group of groups) group.hidden = !group.querySelector('details.card:not([hidden])');
+  for (const group of groups) group.hidden = !group.querySelector('.card:not([hidden])');
   document.getElementById('empty-search').hidden = groups.some(group => !group.hidden);
 }
 
 function openTarget() {
   const id = location.hash === '#arms' ? 'biceps-group' : location.hash.slice(1);
   const element = document.getElementById(id);
-  if (!element?.matches('details.card, .category, .set-log-slot')) return;
-  const card = element.closest('details.card');
-  if (element.hidden || card?.hidden) {
+  if (!element?.matches('.card, .category, .set-log-slot')) return;
+  if (element.matches('.category[hidden]')) {
     search.value = '';
     filterCards();
   }
-  if (card) card.open = true;
   element.scrollIntoView({block:'start'});
 }
 
-search.addEventListener('input', filterCards);
-window.addEventListener('hashchange', openTarget);
-document.addEventListener('click', event => {
-  const link = event.target.closest('a[href^="#"]');
-  if (link && link.hash === location.hash) openTarget();
+search.addEventListener('input', () => filterCards());
+document.getElementById('clear-exercise-search').addEventListener('click', () => {
+  search.value = '';
+  filterCards();
+  search.focus();
 });
 renderJournal();
-openTarget();
 window.addEventListener('storage', event => {
   if (event.key !== storageKey || !event.newValue) return;
   try {

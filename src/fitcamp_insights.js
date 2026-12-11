@@ -6,6 +6,155 @@ const performancePick = document.getElementById('performance-exercise');
 let viewedWorkoutId = null;
 let renderedWorkoutHistory = null;
 let savedHistoryTemplate = null;
+let historyEditWorkoutId = null;
+let historyEditNotice = null;
+
+function renderHistorySetEditor(workout) {
+  const form = document.createElement('form');
+  form.id = 'history-set-edit-form';
+  form.noValidate = true;
+  for (const block of workout.exercises) {
+    const group = document.createElement('fieldset');
+    group.className = 'history-edit-exercise';
+    const title = document.createElement('legend');
+    title.append(exerciseLink(block.exercise));
+    group.append(title);
+    if (!block.sets.length) {
+      const empty = document.createElement('p');
+      empty.className = 'subtle';
+      empty.textContent = 'Bez rozpísaných sérií';
+      group.append(empty);
+    }
+    block.sets.forEach((set, index) => {
+      const row = document.createElement('div');
+      row.className = 'history-set-edit-row';
+      row.dataset.exercise = block.exercise;
+      const number = document.createElement('strong');
+      number.textContent = 'Séria ' + (index + 1);
+      const amountLabel = document.createElement('label');
+      amountLabel.className = 'field';
+      amountLabel.textContent = cards.get(block.exercise).dataset.setUnit === 'seconds' ? 'Výdrž (sekundy)' : 'Opakovania';
+      const amount = document.createElement('input');
+      amount.className = 'history-set-amount';
+      amount.inputMode = 'numeric';
+      amount.autocomplete = 'off';
+      amount.value = set.amount;
+      attachSetFieldError(amount, amountLabel, 'history-amount-error-' + form.children.length + '-' + index);
+      const weightLabel = document.createElement('label');
+      weightLabel.className = 'field';
+      weightLabel.textContent = 'Váha (kg)';
+      const weight = document.createElement('input');
+      weight.className = 'history-set-weight';
+      weight.inputMode = 'decimal';
+      weight.autocomplete = 'off';
+      weight.value = set.weight === null ? '' : String(set.weight).replace('.', ',');
+      attachSetFieldError(weight, weightLabel, 'history-weight-error-' + form.children.length + '-' + index);
+      row.append(number, amountLabel, weightLabel);
+      if (cards.get(block.exercise).dataset.perSide === 'yes') {
+        const sideLabel = document.createElement('label');
+        sideLabel.className = 'field history-set-side';
+        sideLabel.textContent = 'Strana';
+        const side = document.createElement('select');
+        side.className = 'history-set-side-select';
+        for (const [key, label] of Object.entries(sideNames)) side.add(new Option(label, key));
+        side.value = set.side;
+        sideLabel.append(side);
+        row.append(sideLabel);
+      }
+      group.append(row);
+    });
+    form.append(group);
+  }
+  const status = document.createElement('p');
+  status.id = 'history-set-edit-status';
+  status.className = 'subtle';
+  status.setAttribute('role', 'status');
+  const actions = document.createElement('div');
+  actions.className = 'tools history-edit-actions';
+  const cancel = document.createElement('button');
+  cancel.type = 'button';
+  cancel.textContent = 'Zrušiť';
+  cancel.addEventListener('click', () => {
+    historyEditWorkoutId = null;
+    historyEditNotice = '';
+    renderHistoryWorkoutDetail();
+    document.getElementById('edit-history-sets')?.focus();
+  });
+  const save = document.createElement('button');
+  save.type = 'submit';
+  save.className = 'save';
+  save.textContent = 'Uložiť zmeny';
+  actions.append(cancel, save);
+  form.append(status, actions);
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    saveHistoryWorkoutEdits(workout, form, status);
+  });
+  form.addEventListener('input', event => {
+    if (event.target.hasAttribute('aria-invalid')) markSetField(event.target, '');
+  });
+  form.querySelector('input')?.focus();
+  return form;
+}
+
+function saveHistoryWorkoutEdits(workout, form, status) {
+  const editedBlocks = [];
+  for (const block of workout.exercises) {
+    const rows = Array.from(form.querySelectorAll('[data-exercise="' + block.exercise + '"]'));
+    if (!block.sets.length) {
+      editedBlocks.push(block);
+      continue;
+    }
+    const sets = [];
+    for (const row of rows) {
+      const amountInput = row.querySelector('.history-set-amount');
+      const weightInput = row.querySelector('.history-set-weight');
+      const amountText = amountInput.value.trim();
+      const weightText = weightInput.value.trim();
+      const amount = Number(amountText);
+      const weight = weightText ? Number(weightText.replace(',', '.')) : null;
+      markSetField(amountInput, '');
+      markSetField(weightInput, '');
+      if (!/^\d+$/.test(amountText) || !validSetAmount(amount)) {
+        const unit = cards.get(block.exercise).dataset.setUnit === 'seconds' ? 'sekundy' : 'opakovania';
+        markSetField(amountInput, 'Zadaj celé ' + unit + ' od 1 do 3600.');
+        return;
+      }
+      if ((weightText && !/^(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(weightText)) || !validSetWeight(weight)) {
+        markSetField(weightInput, 'Zadaj váhu od 0 do 1000 kg.');
+        return;
+      }
+      sets.push({amount, weight, side:row.querySelector('.history-set-side-select')?.value ?? null});
+    }
+    try {
+      editedBlocks.push({...block, sets:decodeWorkoutSets(sets, block.exercise)});
+    } catch {
+      status.textContent = 'Skontroluj stranu zapísanú v sérii.';
+      rows[0]?.querySelector('.history-set-side-select')?.focus();
+      return;
+    }
+  }
+  let editedWorkout;
+  try {
+    editedWorkout = decodeWorkout({...workout, exercises:editedBlocks}, true);
+  } catch {
+    status.textContent = 'Zmeny neprešli kontrolou. Skontroluj zadané hodnoty.';
+    return;
+  }
+  const previousHistory = workoutHistory;
+  workoutHistory = workoutHistory.map(item => item.id === workout.id ? editedWorkout : item);
+  if (!persistWorkout()) {
+    workoutHistory = previousHistory;
+    status.textContent = 'Zmeny sa nepodarilo uložiť. Pôvodný záznam zostal zachovaný.';
+    renderWorkout();
+    return;
+  }
+  historyEditWorkoutId = null;
+  historyEditNotice = {workoutId:workout.id, message:'Opravené série sú uložené.'};
+  renderedWorkoutHistory = null;
+  renderWorkout();
+  document.getElementById('edit-history-sets')?.focus();
+}
 
 function renderHistoryWorkoutDetail() {
   const workout = workoutHistory.find(workout => workout.id === viewedWorkoutId) ?? workoutHistory[0];
@@ -23,6 +172,36 @@ function renderHistoryWorkoutDetail() {
   date.textContent = displayDate(today(new Date(workout.startedAt)));
   const list = document.createElement('ol');
   list.className = 'work-items';
+  const hasSets = workout.exercises.some(block => block.sets.length);
+  const editing = historyEditWorkoutId === workout.id;
+  if (hasSets && !editing) {
+    const actions = document.createElement('div');
+    actions.className = 'tools history-edit-actions';
+    const edit = document.createElement('button');
+    edit.id = 'edit-history-sets';
+    edit.type = 'button';
+    edit.textContent = 'Upraviť série';
+    edit.addEventListener('click', () => {
+      historyEditWorkoutId = workout.id;
+      historyEditNotice = '';
+      renderHistoryWorkoutDetail();
+    });
+    actions.append(edit);
+    historyWorkoutDetail.append(date, actions);
+  } else {
+    historyWorkoutDetail.append(date);
+  }
+  if (historyEditNotice?.workoutId === workout.id && !editing) {
+    const notice = document.createElement('p');
+    notice.className = 'subtle';
+    notice.setAttribute('role', 'status');
+    notice.textContent = historyEditNotice.message;
+    historyWorkoutDetail.append(notice);
+  }
+  if (editing) {
+    historyWorkoutDetail.append(renderHistorySetEditor(workout));
+    return;
+  }
   for (const block of workout.exercises) {
     const row = document.createElement('li');
     const values = document.createElement('p');
@@ -31,7 +210,7 @@ function renderHistoryWorkoutDetail() {
     row.append(exerciseLink(block.exercise), values);
     list.append(row);
   }
-  historyWorkoutDetail.append(date, list);
+  historyWorkoutDetail.append(list);
 }
 
 templateButton.addEventListener('click', () => {
@@ -81,7 +260,7 @@ function renderPerformance() {
   renderPeriodComparison(id, readings);
   const recent = readings.slice(0, 12).reverse();
   const seconds = cards.get(id).dataset.setUnit === 'seconds';
-  const hasWeight = !seconds && recent.some(({sets}) => sets.some(set => set.weight > 0));
+  const hasWeight = !seconds && recent.some(({sets}) => sets.some(set => set.weight !== null));
   const unit = seconds ? 's' : hasWeight ? 'kg' : 'opak.';
   const assistance = hasWeight && cards.get(id).dataset.loadBasis === 'assistance';
   caption.textContent = hasWeight
@@ -126,9 +305,9 @@ function refreshWorkoutInsights() {
   list.className = 'history-workout-list';
   for (const workout of workoutHistory) {
     const row = document.createElement('li');
-    const button = document.createElement('button');
+    const button = document.createElement('a');
     const details = document.createElement('small');
-    button.type = 'button';
+    button.href = '#historia-trening';
     button.className = 'history-workout';
     button.textContent = workout.plan?.name ?? 'Voľný tréning';
     details.textContent = displayDate(today(new Date(workout.startedAt))) + ' · ' + workTime.format(workout.startedAt);
@@ -136,12 +315,19 @@ function refreshWorkoutInsights() {
     button.addEventListener('click', () => {
       viewedWorkoutId = workout.id;
       renderHistoryWorkoutDetail();
-      location.hash = 'historia-trening';
     });
     row.append(button);
     list.append(row);
   }
-  historyWorkouts.replaceChildren(workoutHistory.length ? list : 'Ukončené tréningy sa zobrazia tu.');
+  const empty = document.createElement('div');
+  const message = document.createElement('p');
+  message.textContent = 'Zatiaľ nemáš ukončený tréning.';
+  const next = document.createElement('a');
+  next.className = 'action-link save';
+  next.href = '#teraz';
+  next.textContent = activeWorkout ? 'Pokračovať v tréningu' : 'Prejsť na Dnes';
+  empty.append(message, next);
+  historyWorkouts.replaceChildren(workoutHistory.length ? list : empty);
   renderHistoryWorkoutDetail();
   const selected = performancePick.value;
   const logged = new Set(workoutHistory.flatMap(workout => workout.exercises.filter(block => block.sets.length).map(block => block.exercise)));
@@ -152,6 +338,10 @@ function refreshWorkoutInsights() {
   renderPerformance();
 }
 
+document.getElementById('finished-workout-link').addEventListener('click', event => {
+  viewedWorkoutId = event.currentTarget.dataset.workout;
+  renderHistoryWorkoutDetail();
+});
 performancePick.addEventListener('change', renderPerformance);
 document.addEventListener('exehel:workout', refreshWorkoutInsights);
 refreshWorkoutInsights();

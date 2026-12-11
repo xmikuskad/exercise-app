@@ -35,3 +35,9 @@ for (const demo of exerciseDemos) {
     if (!event.currentTarget.open && !demo.querySelector('.demo-motion').hidden) showDemo(demo, false);
   });
 }
+
+document.addEventListener('exehel:leave-exercise', event => {
+  const demo = exerciseDemos.find(item => item.closest('.card')?.id === event.detail.exercise);
+  if (!demo || demo.querySelector('.demo-motion').hidden) return;
+  demo.querySelector('video').pause();
+});

@@ -9,6 +9,7 @@ const workoutPick = document.getElementById('workout-pick');
 const inlineSetPanel = document.getElementById('inline-set-panel');
 const setPanelParking = document.getElementById('set-panel-parking');
 const workoutStatus = document.getElementById('workout-status');
+const finishedWorkoutLink = document.getElementById('finished-workout-link');
 const workTime = new Intl.DateTimeFormat('sk-SK', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
 let activeWorkout = null;
 let workoutHistory = [];
@@ -64,12 +65,18 @@ function decodeWorkoutHistory(history = []) {
   return history.map(value => decodeWorkout(value, true));
 }
 
-function loadWorkoutState(value) {
+function decodeWorkoutState(value) {
   const state = JSON.parse(value);
-  const active = state.active ? decodeWorkout(state.active, false) : null;
-  const history = decodeWorkoutHistory(state.history);
-  activeWorkout = active;
-  workoutHistory = history;
+  return {
+    active:state.active ? decodeWorkout(state.active, false) : null,
+    history:decodeWorkoutHistory(state.history),
+  };
+}
+
+function loadWorkoutState(value) {
+  const state = decodeWorkoutState(value);
+  activeWorkout = state.active;
+  workoutHistory = state.history;
 }
 
 function showWorkoutStatus(message) {
@@ -84,9 +91,29 @@ try {
   showWorkoutStatus('Rozpracovaný tréning sa nepodarilo načítať.');
 }
 
-function persistWorkout() {
+function sameRunningWorkout(left, right) {
+  return left && right && left.id === right.id && left.running && right.running &&
+    left.running.exercise === right.running.exercise && left.running.startedAt === right.running.startedAt;
+}
+
+function persistWorkout(skipSetSync = false) {
   try {
+    let sync = null;
+    if (!skipSetSync && activeWorkout?.running) {
+      const current = localStorage.getItem(workoutKey);
+      if (current) {
+        try {
+          const remote = decodeWorkoutState(current);
+          if (sameRunningWorkout(activeWorkout, remote.active)) {
+            sync = syncOpenSetDraft(activeWorkout.running, remote.active.running);
+            if (sync.rows) activeWorkout.running.draftRows = sync.rows;
+          }
+        } catch { /* Replace corrupt or outdated state with the valid in-memory workout. */ }
+      }
+    }
     localStorage.setItem(workoutKey, JSON.stringify({active:activeWorkout, history:workoutHistory}));
+    if (sync?.externalChanged) advanceSetFormBaseline();
+    else markSetFormSaved();
     return true;
   } catch {
     showWorkoutStatus('Prehliadač nepovolil trvalé uloženie tréningu. Pred zatvorením tréning ukonči a stiahni zálohu v Denníku.');
@@ -186,26 +213,38 @@ function updateClock() {
 
 function renderWorkout() {
   const running = activeWorkout?.running;
+  if (activeWorkout) finishedWorkoutLink.hidden = true;
+  const options = document.getElementById('workout-exercise-options');
   document.getElementById('workout-picker').hidden = Boolean(running);
+  const planReadyToFinish = Boolean(activeWorkout?.plan && !running && !nextPlanItem(activeWorkout));
   document.getElementById('start-picked').classList.toggle('save', !activeWorkout?.plan);
-  document.getElementById('finish-workout').hidden = !activeWorkout;
+  const finish = document.getElementById('finish-workout');
+  finish.hidden = !activeWorkout;
+  finish.classList.toggle('save', planReadyToFinish);
   document.getElementById('workout-active').hidden = !running;
   if (running) {
     const link = document.getElementById('workout-active-link');
     link.href = '#' + running.exercise;
-    link.textContent = exerciseNames.get(running.exercise);
+    document.getElementById('workout-active-name').textContent = exerciseNames.get(running.exercise);
   }
   for (const [id, card] of cards) {
     const isRunning = id === running?.exercise;
+    card.toggleAttribute('data-running', isRunning);
     card.querySelector('.start-exercise').hidden = isRunning;
+    card.querySelector('.active-exercise-cue').hidden = !isRunning;
+    card.querySelector('.exercise-options-slot').hidden = !isRunning;
     card.querySelector('.discard-exercise').hidden = !isRunning || Boolean(running.sets.length);
     card.querySelector('.exercise-clock').hidden = !isRunning;
-    card.querySelector('.exercise-dose').hidden = isRunning &&
-      Boolean(activeWorkout?.plan?.items.some(item => item.exercise === id));
+    card.querySelector('.exercise-dose').hidden = isRunning;
     card.querySelector('.track').hidden = isRunning;
   }
   const logHost = running ? cards.get(running.exercise).querySelector('.set-log-slot') : setPanelParking;
   if (inlineSetPanel.parentElement !== logHost) logHost.append(inlineSetPanel);
+  const optionsHost = running ? cards.get(running.exercise).querySelector('.exercise-options-menu') : setPanelParking;
+  if (options.parentElement !== optionsHost) {
+    optionsHost.append(options);
+    if (running) optionsHost.open = false;
+  }
   const archiveField = document.getElementById('workout-archive-field');
   archiveField.hidden = Boolean(activeWorkout) || !workoutHistory.length;
   let displayed = activeWorkout;
@@ -353,7 +392,7 @@ for (const [id, card] of cards) {
 for (const group of groups) {
   const options = document.createElement('optgroup');
   options.label = group.dataset.group;
-  for (const card of group.querySelectorAll('details.card')) {
+  for (const card of group.querySelectorAll('.card')) {
     const option = document.createElement('option');
     option.value = card.id;
     option.textContent = exerciseNames.get(card.id);
@@ -364,14 +403,27 @@ for (const group of groups) {
 document.getElementById('start-picked').addEventListener('click', () => {
   if (workoutPick.value) requestExercise(workoutPick.value);
   else {
-    showWorkoutStatus('Najprv vyber cvik.');
+    workoutPick.setAttribute('aria-invalid', 'true');
+    workoutPick.setAttribute('aria-describedby', 'workout-pick-error');
+    document.getElementById('workout-pick-error').hidden = false;
     workoutPick.focus();
   }
+});
+workoutPick.addEventListener('change', () => {
+  workoutPick.removeAttribute('aria-invalid');
+  workoutPick.removeAttribute('aria-describedby');
+  document.getElementById('workout-pick-error').hidden = true;
 });
 document.getElementById('finish-running').addEventListener('click', () => {
   const running = activeWorkout?.running;
   const advance = hasNextAfter(running);
-  if (finishExercise(running?.exercise, true) && advance) startNextPlanExercise();
+  if (finishExercise(running?.exercise, true)) {
+    if (advance) startNextPlanExercise();
+    else {
+      if (workoutStatus.hidden) showWorkoutStatus('Cvik uložený.');
+      location.hash = 'teraz';
+    }
+  }
 });
 function archiveActiveWorkout() {
   if (!activeWorkout) return;
@@ -382,6 +434,8 @@ function archiveActiveWorkout() {
   if (exercises.length) {
     const finishedAt = Math.max(Date.now(), exercises.at(-1).finishedAt);
     mergeWorkoutHistory([{id, startedAt, exercises, finishedAt, plan}]);
+    finishedWorkoutLink.dataset.workout = id;
+    finishedWorkoutLink.hidden = false;
   } else {
     persistWorkout();
     renderWorkout();
@@ -435,8 +489,17 @@ workoutArchive.addEventListener('change', () => {
 window.addEventListener('storage', event => {
   if (event.key !== workoutKey || !event.newValue) return;
   try {
-    loadWorkoutState(event.newValue);
+    const newest = localStorage.getItem(workoutKey) ?? event.newValue;
+    const state = decodeWorkoutState(newest);
+    let sync = null;
+    if (sameRunningWorkout(activeWorkout, state.active)) {
+      sync = syncOpenSetDraft(activeWorkout.running, state.active.running);
+      if (sync.rows) state.active.running.draftRows = sync.rows;
+    }
+    loadWorkoutState(JSON.stringify(state));
     renderWorkout();
+    if (sync?.needsPersist) persistWorkout(true);
+    if (sync?.externalChanged) advanceSetFormBaseline();
   } catch {
     showWorkoutStatus('Zmeny tréningu z druhého okna sa nepodarilo načítať.');
   }

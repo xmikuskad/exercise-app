@@ -2,6 +2,8 @@ const setForm = document.getElementById('record-set');
 const setSheet = document.getElementById('set-sheet-rows');
 const setStatus = document.getElementById('set-status');
 const useLastSets = document.getElementById('use-last-sets');
+const setWeightLabel = document.getElementById('set-weight-label');
+const setWeightHint = document.getElementById('set-weight-hint');
 const sideNames = {both:'obe strany', left:'ľavá', right:'pravá'};
 const weightFormat = new Intl.NumberFormat('sk-SK', {maximumFractionDigits:3});
 const weightHints = {
@@ -11,7 +13,15 @@ const weightHints = {
   assistance:'Zadaj hodnotu dopomoci. Väčšia dopomoc zvyčajne zhyb uľahčí.',
   per_stack:'Zadaj hodnotu na jednej kladke. Napríklad 5 kg + 5 kg zapíš ako 5 kg.',
 };
+const weightLabels = {
+  per_dumbbell:'kg na činku',
+  assistance:'Dopomoc (kg)',
+  per_stack:'kg na kladku',
+};
 let setFormOwner = '';
+let setFormBaselineOwner = '';
+let setFormBaselineRows = [];
+let setFormLastSavedRows = [];
 
 function validSetAmount(value) {
   return Number.isInteger(value) && value >= 1 && value <= 3600;
@@ -74,6 +84,98 @@ function readSetDraft() {
   }));
 }
 
+function draftRowsForSync(running) {
+  if (Array.isArray(running?.draftRows)) return running.draftRows.map(row => ({...row}));
+  return (running?.sets ?? []).map(set => ({
+    amount:String(set.amount),
+    weight:set.weight === null ? '' : String(set.weight),
+    side:set.side,
+  }));
+}
+
+function sameDraftRow(left, right) {
+  if (emptyDraftRow(left) && emptyDraftRow(right)) return true;
+  return (left?.amount ?? '') === (right?.amount ?? '') &&
+    (left?.weight ?? '') === (right?.weight ?? '') &&
+    (left?.side ?? null) === (right?.side ?? null);
+}
+
+function emptyDraftRow(row) {
+  return !row || (!row.amount && !row.weight);
+}
+
+function syncOpenSetDraft(localRunning, remoteRunning) {
+  const owner = remoteRunning ? remoteRunning.exercise + ':' + remoteRunning.startedAt : '';
+  if (!owner || owner !== setFormOwner || owner !== setFormBaselineOwner ||
+      !localRunning || localRunning.exercise !== remoteRunning.exercise ||
+      localRunning.startedAt !== remoteRunning.startedAt) {
+    return {rows:null, remoteChanged:false, conflict:false};
+  }
+
+  const localRows = readSetDraft();
+  const remoteRows = draftRowsForSync(remoteRunning);
+  const maxRows = Math.max(setFormBaselineRows.length, localRows.length, remoteRows.length);
+  const merged = [];
+  let remoteChanged = false;
+  let externalChanged = false;
+  let conflict = false;
+  for (let index = 0; index < maxRows; index++) {
+    const base = setFormBaselineRows[index] ?? null;
+    const local = localRows[index] ?? null;
+    const remote = remoteRows[index] ?? null;
+    const lastSaved = setFormLastSavedRows[index] ?? null;
+    const localChanged = !sameDraftRow(local, base);
+    const remoteRowChanged = !sameDraftRow(remote, base);
+    remoteChanged ||= remoteRowChanged;
+    externalChanged ||= !sameDraftRow(remote, lastSaved);
+    if (localChanged && remoteRowChanged && !sameDraftRow(local, remote) &&
+        !sameDraftRow(remote, lastSaved)) conflict = true;
+    if (localChanged && (!remoteRowChanged || sameDraftRow(remote, lastSaved))) merged.push(local);
+    else if (remoteRowChanged && !localChanged) merged.push(remote);
+    else merged.push(remote);
+  }
+
+  const keepLocalConflict = conflict && window.confirm(
+    'Iná karta zmenila tú istú sériu. Stlač OK, ak chceš prepísať jej hodnotu svojou; stlač Zrušiť, ak chceš ponechať hodnotu z druhej karty.',
+  );
+  if (conflict && keepLocalConflict) {
+    for (let index = 0; index < maxRows; index++) {
+      const base = setFormBaselineRows[index] ?? null;
+      const local = localRows[index] ?? null;
+      const remote = remoteRows[index] ?? null;
+      const lastSaved = setFormLastSavedRows[index] ?? null;
+      if (!sameDraftRow(local, base) && !sameDraftRow(remote, base) &&
+          !sameDraftRow(local, remote) && !sameDraftRow(remote, lastSaved)) {
+        merged[index] = local;
+      }
+    }
+  }
+
+  const resultRows = merged.map(row => row ?? {amount:'', weight:'', side:null});
+  remoteRunning.draftRows = resultRows;
+  if (!resultRows.every((row, index) => sameDraftRow(row, localRows[index] ?? null))) {
+    displaySetRows(remoteRunning, resultRows, true);
+  }
+  if (conflict) setStatus.textContent = keepLocalConflict
+    ? 'Konflikt vyriešený. Tvoje hodnoty série budú uložené.'
+    : 'Konflikt vyriešený. Zostali hodnoty série z druhej karty.';
+  const needsPersist = resultRows.some((row, index) => !sameDraftRow(row, remoteRows[index] ?? null)) ||
+    remoteRows.some((row, index) => !sameDraftRow(row, resultRows[index] ?? null));
+  return {rows:resultRows, remoteChanged, externalChanged, conflict, keepLocalConflict, needsPersist};
+}
+
+function advanceSetFormBaseline() {
+  if (!setFormOwner) return;
+  setFormBaselineOwner = setFormOwner;
+  setFormBaselineRows = readSetDraft();
+  setFormLastSavedRows = setFormBaselineRows.map(row => ({...row}));
+}
+
+function markSetFormSaved() {
+  if (!setFormOwner) return;
+  setFormLastSavedRows = readSetDraft();
+}
+
 function saveSetDraft(running) {
   running.draftRows = readSetDraft();
   if (!persistWorkout()) setStatus.textContent = 'Prehliadač nepovolil uloženie konceptu.';
@@ -92,10 +194,35 @@ function numberSetRows() {
     const unit = document.getElementById('set-amount-label').textContent.toLowerCase();
     row.querySelector('.set-row-number').textContent = number;
     row.querySelector('.set-row-amount').setAttribute('aria-label', 'Séria ' + number + ' · ' + unit);
-    row.querySelector('.set-row-weight').setAttribute('aria-label', 'Séria ' + number + ' · váha (kg)');
+    row.querySelector('.set-row-weight').setAttribute('aria-label', 'Séria ' + number + ' · ' + setWeightLabel.textContent);
     row.querySelector('.remove-set-row').setAttribute('aria-label', 'Odobrať riadok ' + number);
     row.querySelector('.set-side-select')?.setAttribute('aria-label', 'Séria ' + number + ' · strana');
+    for (const kind of ['amount', 'weight']) {
+      const input = row.querySelector('.set-row-' + kind);
+      const error = input.parentElement.querySelector('.set-field-error');
+      error.id = 'set-' + kind + '-error-' + number;
+      input.setAttribute('aria-describedby', error.id);
+    }
   });
+}
+
+function markSetField(input, message) {
+  const error = input.parentElement.querySelector('.set-field-error');
+  error.textContent = message;
+  error.hidden = !message;
+  if (message) {
+    input.setAttribute('aria-invalid', 'true');
+    input.focus();
+  } else input.removeAttribute('aria-invalid');
+}
+
+function attachSetFieldError(input, parent, id) {
+  const error = document.createElement('span');
+  error.id = id;
+  error.className = 'set-field-error';
+  error.hidden = true;
+  input.setAttribute('aria-describedby', id);
+  parent.append(input, error);
 }
 
 function appendSetRow(running, values, raw = false) {
@@ -126,7 +253,12 @@ function appendSetRow(running, values, raw = false) {
     updateDraftActions(running);
     saveSetDraft(running);
   });
-  row.append(number, amount, weight, remove);
+  const amountField = document.createElement('div');
+  const weightField = document.createElement('div');
+  weightField.className = 'set-weight-field';
+  attachSetFieldError(amount, amountField, '');
+  attachSetFieldError(weight, weightField, '');
+  row.append(number, amountField, weightField, remove);
   if (cards.get(running.exercise).dataset.perSide === 'yes') {
     const side = document.createElement('select');
     side.className = 'set-side-select';
@@ -139,6 +271,10 @@ function appendSetRow(running, values, raw = false) {
 }
 
 function displaySetRows(running, values, raw = false) {
+  const hasWeight = cards.get(running.exercise).dataset.equipment !== 'bodyweight' ||
+    [...values, ...lastSets(running)].some(row => row.weight != null && row.weight !== '');
+  setForm.classList.toggle('set-without-load', !hasWeight);
+  setWeightHint.hidden = !hasWeight;
   setSheet.replaceChildren();
   for (const set of values) appendSetRow(running, set, raw);
   const plannedSeries = activeWorkout?.plan?.items.find(item => item.exercise === running.exercise)?.sets ?? 3;
@@ -147,48 +283,52 @@ function displaySetRows(running, values, raw = false) {
   updateDraftActions(running);
 }
 
-function renderSetLog(running) {
+function renderSetLog(running, force = false) {
   const owner = running ? running.exercise + ':' + running.startedAt : '';
-  if (owner === setFormOwner) return;
+  if (owner === setFormOwner && !force) return;
   setFormOwner = owner;
   setStatus.textContent = '';
   if (!running) {
     setSheet.replaceChildren();
+    setFormBaselineOwner = '';
+    setFormBaselineRows = [];
+    setFormLastSavedRows = [];
     return;
   }
   const card = cards.get(running.exercise);
   const {setUnit, loadBasis} = card.dataset;
   document.getElementById('set-amount-label').textContent = setUnit === 'seconds' ? 'Výdrž (sekundy)' : 'Opakovania';
-  document.getElementById('set-weight-hint').textContent = weightHints[loadBasis];
+  setWeightLabel.textContent = weightLabels[loadBasis] ?? 'Váha (kg)';
+  setWeightHint.textContent = weightHints[loadBasis];
   const last = lastSets(running);
   const lastValues = document.getElementById('last-set-values');
   lastValues.hidden = !last.length;
   lastValues.textContent = 'Minule · ' + last.map(set => formatSet(set, running.exercise)).join(' · ');
   displaySetRows(running, running.draftRows ?? running.sets, Boolean(running.draftRows));
+  setFormBaselineOwner = owner;
+  setFormBaselineRows = readSetDraft();
+  setFormLastSavedRows = setFormBaselineRows.map(row => ({...row}));
 }
 
 function savePendingSet(running) {
   const parsed = [];
-  for (const [index, row] of Array.from(setSheet.children).entries()) {
+  for (const row of setSheet.children) {
     const amountInput = row.querySelector('.set-row-amount');
     const weightInput = row.querySelector('.set-row-weight');
     const amountText = amountInput.value.trim();
     const weightText = weightInput.value.trim();
+    markSetField(amountInput, '');
+    markSetField(weightInput, '');
     if (!amountText && !weightText) continue;
     const amount = Number(amountText);
     const weight = weightText ? Number(weightText.replace(',', '.')) : null;
-    const prefix = 'Séria ' + (index + 1) + ' · ';
     if (!/^\d+$/.test(amountText) || !validSetAmount(amount)) {
       const unit = cards.get(running.exercise).dataset.setUnit;
-      setStatus.textContent = prefix + (unit === 'seconds' ? 'zadaj výdrž ako celé sekundy.' : 'zadaj celý počet opakovaní.');
-      amountInput.setAttribute('aria-invalid', 'true');
-      amountInput.focus();
+      markSetField(amountInput, unit === 'seconds' ? 'Zadaj celé sekundy od 1 do 3600.' : 'Zadaj celé opakovania od 1 do 3600.');
       return false;
     }
     if ((weightText && !/^(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(weightText)) || !validSetWeight(weight)) {
-      setStatus.textContent = prefix + 'zadaj váhu v kg, napríklad 7,5.';
-      weightInput.setAttribute('aria-invalid', 'true');
-      weightInput.focus();
+      markSetField(weightInput, 'Zadaj váhu od 0 do 1000 kg.');
       return false;
     }
     parsed.push({amount, weight, side:row.querySelector('.set-side-select')?.value ?? null});
@@ -202,7 +342,7 @@ setForm.addEventListener('submit', event => event.preventDefault());
 setForm.addEventListener('input', event => {
   const running = activeWorkout?.running;
   if (!running) return;
-  event.target.removeAttribute('aria-invalid');
+  if (event.target.hasAttribute('aria-invalid')) markSetField(event.target, '');
   updateDraftActions(running);
   saveSetDraft(running);
 });

@@ -137,6 +137,10 @@ def exercise_card(key, exercise):
         ('Kedy ubrať alebo upraviť pohyb', TECHNIQUE[key][2]),
     )
     checks = ''.join(f'<li><strong>{label}</strong> {escape(text)}</li>' for label, text in checkpoints)
+    cue = TECHNIQUE[key][1].partition('. ')[0].rstrip('.') + '.'
+    if key == 'press':
+        cue = 'Pri návrate plošiny veď kolená v smere špičiek.'
+    view_note = '\n          <p class="demo-view-note">Schéma zhora</p>' if key in TOP_VIEW else ''
     search_aliases, muscle_subtitle = subtitle.split(' · ', 1)
     set_unit = 'seconds' if key in {'plank', 'sideplank'} else 'reps'
     per_side = 'yes' if ' / strana' in reps else 'no'
@@ -146,17 +150,15 @@ def exercise_card(key, exercise):
     )
     priority, priority_title = PRIORITIES[key]
     return f'''
-    <details class="card" id="{key}" data-equipment="{'bodyweight' if key in BODYWEIGHT else 'equipment'}" data-equipment-kind="{EXERCISE_EQUIPMENT[key]}" data-main="{escape(' '.join(main), quote=True)}" data-secondary="{escape(' '.join(secondary), quote=True)}" data-aliases="{escape(f'{name} {search_aliases}', quote=True)}" data-set-unit="{set_unit}" data-per-side="{per_side}" data-load-basis="{load_basis}" data-prescription="{escape(reps, quote=True)}">
-      <summary><strong class="exercise-name">{bilingual_name(key)}</strong><span class="exercise-subtitle"><small class="priority {priority}">{escape(priority_title)}</small> {escape(muscle_subtitle)}</span><span class="last" hidden></span></summary>
+    <article class="card" id="{key}" data-equipment="{'bodyweight' if key in BODYWEIGHT else 'equipment'}" data-equipment-kind="{EXERCISE_EQUIPMENT[key]}" data-main="{escape(' '.join(main), quote=True)}" data-secondary="{escape(' '.join(secondary), quote=True)}" data-aliases="{escape(f'{name} {search_aliases}', quote=True)}" data-set-unit="{set_unit}" data-per-side="{per_side}" data-load-basis="{load_basis}" data-prescription="{escape(reps, quote=True)}">
+      <a class="exercise-result" href="#{key}"><strong class="exercise-name">{bilingual_name(key)}</strong><span class="exercise-subtitle"><small class="priority {priority}">{escape(priority_title)}</small> {escape(muscle_subtitle)}</span><span class="last" hidden></span><span class="exercise-result-arrow" aria-hidden="true">›</span></a>
       <div class="inside">
+        <h1 class="exercise-detail-title" tabindex="-1">{bilingual_name(key)}</h1>
         <p class="exercise-dose"><strong>{escape(reps)}</strong> <span class="subtle">· jedna pracovná séria</span></p>
+        <p class="active-exercise-cue" hidden>{escape(cue)}</p>
         <div class="live-control">
           <div class="exercise-commands">
             <button class="start-exercise save" type="button">Začať cvik</button>
-            <div class="exercise-utilities">
-              <button class="discard-exercise" type="button" hidden>Zrušiť cvik</button>
-              <output class="exercise-clock" hidden aria-live="off" aria-label="Trvanie cviku"></output>
-            </div>
           </div>
           <p class="exercise-feedback subtle" role="status" hidden></p>
         </div>
@@ -169,11 +171,27 @@ def exercise_card(key, exercise):
         </div>
         <div class="exercise-jumps">
           <a class="exercise-technique-link" href="#{key}-technique">Technika</a>
-          <a class="exercise-muscle-link" href="#{key}-muscles">Svaly</a>
-          <a href="#{key}-details" aria-label="Vybavenie a náhrady">Vybavenie</a>
+        </div>
+        <div class="exercise-options-slot" hidden>
+          <details class="exercise-options-menu">
+            <summary>Možnosti cviku</summary>
+            <div class="exercise-utilities">
+              <button class="discard-exercise text-button" type="button" hidden>Zrušiť cvik</button>
+              <output class="exercise-clock" hidden aria-live="off" aria-label="Trvanie cviku"></output>
+            </div>
+          </details>
         </div>
         <section id="{key}-technique" class="exercise-guide">
-          <h3>Technika</h3>{'<p class="demo-view-note">Schéma zhora</p>' if key in TOP_VIEW else ''}
+          <h2 tabindex="-1">Technika</h2>
+          <dl>
+            <dt>Nastavenie</dt><dd>{escape(setup)}</dd>
+            <dt>Pohyb a dýchanie</dt><dd>{escape(movement)}</dd>
+            <dt>Časté chyby</dt><dd>{escape(mistakes)}</dd>
+          </dl>
+          <details class="exercise-checks">
+            <summary>Podrobná kontrola techniky</summary>
+            <div class="checkpoints"><ul>{checks}</ul></div>
+          </details>{view_note}
           <div class="exercise-demo">
           <figure class="demo-stills">
             <img src="{diagram(key)}" alt="{alt}" width="432" height="180">
@@ -189,14 +207,8 @@ def exercise_card(key, exercise):
             <figcaption class="demo-caption"><strong>Schematická ukážka.</strong> {escape(PRACTICE_CAPTIONS[key])}</figcaption>
           </figure>
           </div>
-          <dl>
-            <dt>Nastavenie</dt><dd>{escape(setup)}</dd>
-            <dt>Pohyb a dýchanie</dt><dd>{escape(movement)}</dd>
-            <dt>Časté chyby</dt><dd>{escape(mistakes)}</dd>
-          </dl>
-        </section>
-        <section class="muscle-map exercise-guide" id="{key}-muscles">
-          <h3>Zapojené svaly</h3>
+        <section class="muscle-map" id="{key}-muscles">
+          <h2>Zapojené svaly</h2>
           <p class="muscle-names"><strong class="map-key main-key">Hlavné</strong> {escape(main_names)}<br>
           <strong class="map-key support-key">Pomocné</strong> {escape(secondary_names or '—')}</p>
           <figure>
@@ -206,16 +218,13 @@ def exercise_card(key, exercise):
           </figure>
           <p class="subtle map-note">Postava ukazuje orientačné oblasti. Zoznam zahŕňa aj nezakreslené svaly.</p>
         </section>
+        </section>
         <section class="exercise-guide" id="{key}-details">
-          <h3>Vybavenie a náhrady</h3>
+          <h2>Vybavenie a náhrady</h2>
           <dl>
             <dt>Ako ho nájdeš a čo potrebuješ</dt><dd>{escape(recognition)} {escape(location)}</dd>
             <dt>Variant alebo náhrada</dt><dd>{alternative}</dd>
           </dl>
-          <details class="exercise-checks">
-            <summary>Podrobná kontrola techniky</summary>
-            <div class="checkpoints"><ul>{checks}</ul></div>
-          </details>
         </section>
         <details class="track">
           <summary>Spätný zápis alebo poznámka</summary>
@@ -231,13 +240,13 @@ def exercise_card(key, exercise):
           </div>
         </details>
       </div>
-    </details>
+    </article>
     '''.strip()
 
 
 def group_section(group_id, title, exercises):
     cards = ''.join(exercise_card(key, EXERCISES[key]) for key in exercises)
-    return f'<section class="category" id="{group_id}" data-group="{escape(title, quote=True)}"><h3>{escape(title)}</h3>{cards}</section>'
+    return f'<section class="category" id="{group_id}" data-group="{escape(title, quote=True)}"><h2>{escape(title)}</h2>{cards}</section>'
 
 
 keys = [key for group_id, title, exercises in GROUPS for key in exercises]

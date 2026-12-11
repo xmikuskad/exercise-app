@@ -22,3 +22,6 @@ fitcamp-zaloha-*.json
 fitcamp-serie-*.csv
 exehel-zaloha-*.json
 exehel-serie-*.csv
+
+# Installed JavaScript dependencies
+node_modules/

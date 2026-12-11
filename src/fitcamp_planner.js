@@ -5,6 +5,7 @@ const planSavedSelect = document.getElementById('plan-saved');
 const planSearch = document.getElementById('plan-search');
 const planGroup = document.getElementById('plan-group');
 const planStatus = document.getElementById('plan-status');
+const planLibraryStatus = document.getElementById('plan-library-status');
 const planCanvasContext = document.getElementById('plan-muscle-canvas').getContext('2d');
 const planCoverageParts = createCoverageParts(document.getElementById('plan-coverage-parts'));
 const planPresets = [
@@ -25,6 +26,7 @@ function emptyPlan() {
 let draft = emptyPlan();
 let savedPlans = [];
 let planCounts = new Map();
+let planPicksLimit = 8;
 
 function defaultPlanItem(exercise, sets = 2) {
   return {exercise, sets, reps:cards.get(exercise).dataset.prescription};
@@ -98,14 +100,12 @@ function planIdentity() {
 
 function completePlanDraft(asCopy = false) {
   if (!draft.items.length) {
-    planStatus.textContent = 'Pridaj aspoň jeden cvik.';
-    planSearch.focus();
+    markSetField(planSearch, 'Pridaj aspoň jeden cvik.');
     return null;
   }
   const name = draft.name.trim();
   if (!name) {
-    planStatus.textContent = 'Daj tréningu názov.';
-    planName.focus();
+    markSetField(planName, 'Daj tréningu názov.');
     return null;
   }
   return decodePlan({
@@ -125,10 +125,13 @@ function plannedDose(item) {
 
 function openDraft(plan) {
   draft = decodePlan(plan, true);
+  planPicksLimit = 8;
   planName.value = draft.name;
   planSearch.value = '';
   planGroup.value = '';
   planStatus.textContent = '';
+  markSetField(planName, '');
+  markSetField(planSearch, '');
   persistPlans();
   renderPlanner();
 }
@@ -171,9 +174,82 @@ function setPlanEditorTitle() {
 function renderSavedPlans(selected = draft.id || planSavedSelect.value) {
   planSavedSelect.replaceChildren(new Option(savedPlans.length ? 'Vyber uložený plán' : 'Zatiaľ bez uložených plánov', ''));
   for (const plan of savedPlans) planSavedSelect.add(new Option(plan.name, plan.id));
+  document.getElementById('saved-plans-empty').hidden = Boolean(savedPlans.length);
+  document.getElementById('saved-plans-controls').hidden = !savedPlans.length;
   if (savedPlans.some(plan => plan.id === selected)) planSavedSelect.value = selected;
   document.getElementById('start-saved-plan').disabled = !planSavedSelect.value;
   document.getElementById('load-saved-plan').disabled = !savedPlans.length;
+  document.getElementById('rename-saved-plan').disabled = !planSavedSelect.value;
+  document.getElementById('delete-saved-plan').disabled = !planSavedSelect.value;
+}
+
+function beginPlanRename() {
+  const plan = savedPlans.find(item => item.id === planSavedSelect.value);
+  if (!plan) return;
+  const dialog = document.getElementById('plan-rename-dialog');
+  dialog.dataset.planId = plan.id;
+  dialog.returnValue = '';
+  document.getElementById('plan-rename-name').value = plan.name;
+  document.getElementById('plan-rename-error').textContent = '';
+  dialog.showModal();
+  document.getElementById('plan-rename-name').focus();
+}
+
+function commitPlanRename(event) {
+  event.preventDefault();
+  const dialog = document.getElementById('plan-rename-dialog');
+  const plan = savedPlans.find(item => item.id === dialog.dataset.planId);
+  const name = document.getElementById('plan-rename-name').value.trim();
+  const error = document.getElementById('plan-rename-error');
+  if (!plan) {
+    error.textContent = 'Uložený plán sa už v knižnici nenachádza.';
+    return;
+  }
+  if (!name) {
+    error.textContent = 'Zadaj názov plánu.';
+    document.getElementById('plan-rename-name').focus();
+    return;
+  }
+  const renamed = {...plan, name, updatedAt:Date.now()};
+  savedPlans = savedPlans.map(item => item.id === renamed.id ? renamed : item);
+  if (draft.id === renamed.id) {
+    draft.name = name;
+    planName.value = name;
+    setPlanEditorTitle();
+  }
+  renderSavedPlans(renamed.id);
+  if (persistPlans()) planLibraryStatus.textContent = 'Plán premenovaný · ' + name;
+  dialog.close('saved');
+}
+
+function beginPlanDeletion() {
+  const plan = savedPlans.find(item => item.id === planSavedSelect.value);
+  if (!plan) return;
+  const dialog = document.getElementById('plan-delete-dialog');
+  dialog.dataset.planId = plan.id;
+  dialog.returnValue = '';
+  document.getElementById('plan-delete-description').textContent =
+    'Odstráni sa uložený plán „' + plan.name + '“. Ukončené tréningy, prebiehajúci tréning a pripravené šablóny zostanú zachované.';
+  dialog.showModal();
+}
+
+function commitPlanDeletion() {
+  const dialog = document.getElementById('plan-delete-dialog');
+  if (dialog.returnValue !== 'delete') return;
+  const id = dialog.dataset.planId;
+  if (!savedPlans.some(plan => plan.id === id)) return;
+  savedPlans = savedPlans.filter(plan => plan.id !== id);
+  const preservedDraft = draft.id === id;
+  if (preservedDraft) {
+    draft = {...draft, id:'', updatedAt:0};
+    setPlanEditorTitle();
+  }
+  renderSavedPlans('');
+  if (persistPlans()) {
+    planLibraryStatus.textContent = preservedDraft
+      ? 'Plán odstránený. Otvorený koncept zostal v editore.'
+      : 'Uložený plán odstránený.';
+  }
 }
 
 function renderPlanItems() {
@@ -185,11 +261,22 @@ function renderPlanItems() {
     list.append(empty);
     return;
   }
+  markSetField(planSearch, '');
   draft.items.forEach((item, index) => {
     const row = document.createElement('li');
     const name = exerciseNames.get(item.exercise);
     row.dataset.exercise = item.exercise;
-    row.append(exerciseLink(item.exercise));
+    const heading = exerciseLink(item.exercise);
+    heading.className = 'plan-item-exercise-link';
+    const title = document.createElement('strong');
+    title.textContent = name;
+    const exerciseCard = cards.get(item.exercise);
+    const details = document.createElement('small');
+    details.className = 'plan-item-exercise-details';
+    details.textContent = exerciseCard.parentElement.dataset.group + ' · ' +
+      exerciseCard.querySelector('.priority').textContent;
+    heading.replaceChildren(title, details);
+    row.append(heading);
     const fields = document.createElement('div');
     fields.className = 'plan-item-tools';
     const setsLabel = document.createElement('label');
@@ -201,15 +288,22 @@ function renderPlanItems() {
     sets.min = 1;
     sets.max = 12;
     sets.value = item.sets;
+    attachSetFieldError(sets, setsLabel, 'plan-series-error-' + item.exercise);
     sets.addEventListener('input', () => {
       const value = Number(sets.value);
-      if (!Number.isInteger(value) || value < 1 || value > 12) return;
+      if (!Number.isInteger(value) || value < 1 || value > 12) {
+        markSetField(sets, 'Zadaj počet sérií od 1 do 12.');
+        return;
+      }
+      markSetField(sets, '');
       item.sets = value;
       persistPlans();
       renderPlanValidation();
     });
-    sets.addEventListener('change', () => { sets.value = item.sets; });
-    setsLabel.append(sets);
+    sets.addEventListener('change', () => {
+      sets.value = item.sets;
+      markSetField(sets, '');
+    });
 
     const repsLabel = document.createElement('label');
     repsLabel.className = 'field plan-item-reps';
@@ -250,6 +344,8 @@ function renderPlanItems() {
 
 function renderPlanPicks() {
   const list = document.getElementById('plan-picks');
+  const count = document.getElementById('plan-picks-count');
+  const showMore = document.getElementById('plan-picks-more');
   list.replaceChildren();
   const query = normalize(planSearch.value).trim().split(/\s+/).filter(Boolean);
   const included = new Set(draft.items.map(item => item.exercise));
@@ -259,12 +355,17 @@ function renderPlanPicks() {
   if (!query.length && !planGroup.value) {
     matches.sort((a,b) => Number(Boolean(b.querySelector('.priority.base'))) - Number(Boolean(a.querySelector('.priority.base'))));
   }
+  const shown = matches.slice(0, planPicksLimit);
+  count.textContent = matches.length > shown.length
+    ? 'Zobrazených ' + shown.length + ' z ' + matches.length + ' cvikov dostupných na pridanie.'
+    : matches.length + ' cvikov dostupných na pridanie.';
+  showMore.hidden = shown.length >= matches.length;
   if (!matches.length) {
     const empty = document.createElement('li');
     empty.textContent = 'Ďalší cvik pri tomto výbere sa nenašiel.';
     list.append(empty);
   }
-  for (const card of matches.slice(0, 8)) {
+  for (const card of shown) {
     const row = document.createElement('li');
     const meta = document.createElement('div');
     const category = document.createElement('small');
@@ -272,6 +373,16 @@ function renderPlanPicks() {
     meta.append(exerciseLink(card.id), category);
     row.append(meta, makePlanButton('Pridať', () => addExerciseToDraft(card.id), 'Pridať · ' + exerciseNames.get(card.id)));
     list.append(row);
+  }
+}
+
+function showMorePlanPicks() {
+  const previousLimit = planPicksLimit;
+  planPicksLimit += 8;
+  renderPlanPicks();
+  if (document.getElementById('plan-picks-more').hidden) {
+    const newlyShown = document.querySelectorAll('#plan-picks li a');
+    newlyShown[Math.min(previousLimit, newlyShown.length - 1)]?.focus();
   }
 }
 
@@ -346,17 +457,22 @@ function startNextPlanExercise() {
 
 function renderPlanExecution(workout) {
   const panel = document.getElementById('plan-execution');
+  const list = document.getElementById('plan-execution-list');
   const next = nextPlanItem(workout);
   for (const card of cards.values()) {
     card.querySelector('.next-planned-exercise').hidden = !next || Boolean(workout?.running);
   }
   panel.hidden = !workout?.plan;
+  list.hidden = panel.hidden;
   const plannedSetDose = document.getElementById('planned-set-dose');
   const running = workout?.running;
   const current = workout?.plan?.items.find(item => item.exercise === running?.exercise);
   document.getElementById('swap-current-exercise').hidden = !current || workout.exercises.some(block => block.exercise === current.exercise);
   plannedSetDose.hidden = !current;
-  if (current) plannedSetDose.textContent = 'Plán · ' + plannedDose(current);
+  if (current) {
+    const position = workout.plan.items.indexOf(current) + 1;
+    plannedSetDose.textContent = 'Cvik ' + position + ' z ' + workout.plan.items.length + ' · ' + plannedDose(current);
+  }
   if (!workout?.plan) return;
   const done = new Set(workout.exercises.map(block => block.exercise));
   const completed = workout.plan.items.filter(item => done.has(item.exercise)).length;
@@ -364,7 +480,6 @@ function renderPlanExecution(workout) {
   document.getElementById('plan-execution-status').textContent =
     'Hotovo ' + completed + ' z ' + workout.plan.items.length + (next ? '' : ' · plán odcvičený');
   document.getElementById('start-next-plan').hidden = !next || Boolean(running);
-  const list = document.getElementById('plan-execution-list');
   list.replaceChildren();
   for (const item of workout.plan.items) {
     const row = document.createElement('li');
@@ -388,7 +503,7 @@ function renderPlanExecution(workout) {
 
 function startPlanWorkout(plan, startFirst = false) {
   if (activeWorkout) {
-    planStatus.textContent = 'Jeden tréning už prebieha. Otvor ho v časti Tréning.';
+    planStatus.textContent = planLibraryStatus.textContent = 'Jeden tréning už prebieha. Pokračuj v časti Dnes.';
     return;
   }
   if (!plan) return;
@@ -405,26 +520,58 @@ function selectedPresetDraft() {
   return {...emptyPlan(), name:preset.name, items:preset.exercises.map(([id, sets]) => defaultPlanItem(id, sets))};
 }
 
-planName.addEventListener('input', () => { draft.name = planName.value; persistPlans(); });
-planSearch.addEventListener('input', renderPlanPicks);
-planGroup.addEventListener('change', renderPlanPicks);
+function selectedTodayPlan() {
+  return savedPlans.find(plan => plan.id === planSavedSelect.value) ?? selectedPresetDraft();
+}
+
+document.getElementById('start-today-plan').addEventListener('click', () => {
+  const plan = selectedTodayPlan();
+  startPlanWorkout(plan.id ? plan : {...plan, id:planIdentity(), updatedAt:Date.now()}, true);
+});
+
+planName.addEventListener('input', () => {
+  if (planName.hasAttribute('aria-invalid')) markSetField(planName, '');
+  draft.name = planName.value;
+  persistPlans();
+});
+planSearch.addEventListener('input', () => { planPicksLimit = 8; renderPlanPicks(); });
+planGroup.addEventListener('change', () => { planPicksLimit = 8; renderPlanPicks(); });
+document.getElementById('plan-picks-more').addEventListener('click', showMorePlanPicks);
 planPresetSelect.addEventListener('change', () => {
   document.getElementById('plan-preset-description').textContent = planPresets[Number(planPresetSelect.value)].description;
 });
-document.getElementById('load-plan-preset').addEventListener('click', () => {
+function showPlanEditor(trigger) {
+  const hash = '#plan-editor-title';
+  if (location.hash !== hash) {
+    rememberDetailSource(hash, trigger);
+    location.hash = hash;
+  }
+}
+document.getElementById('load-plan-preset').addEventListener('click', event => {
   openDraft(selectedPresetDraft());
-  document.getElementById('plan-editor-title').scrollIntoView();
+  showPlanEditor(event.currentTarget);
 });
-document.getElementById('load-saved-plan').addEventListener('click', () => {
+document.getElementById('load-saved-plan').addEventListener('click', event => {
   const selected = savedPlans.find(plan => plan.id === planSavedSelect.value);
   if (selected) {
     openDraft(selected);
-    document.getElementById('plan-editor-title').scrollIntoView();
-  } else planStatus.textContent = 'Vyber uložený plán.';
+    showPlanEditor(event.currentTarget);
+  } else {
+    markSetField(planSavedSelect, 'Vyber uložený plán.');
+  }
 });
-document.getElementById('new-plan-draft').addEventListener('click', () => { openDraft(emptyPlan()); planName.focus(); });
+document.getElementById('new-plan-draft').addEventListener('click', event => {
+  openDraft(emptyPlan());
+  showPlanEditor(event.currentTarget);
+});
 document.getElementById('save-plan').addEventListener('click', () => saveDraft(false));
 document.getElementById('duplicate-plan').addEventListener('click', () => saveDraft(true));
+document.getElementById('rename-saved-plan').addEventListener('click', beginPlanRename);
+document.getElementById('plan-rename-form').addEventListener('submit', commitPlanRename);
+document.getElementById('cancel-plan-rename').addEventListener('click', () =>
+  document.getElementById('plan-rename-dialog').close('cancel'));
+document.getElementById('delete-saved-plan').addEventListener('click', beginPlanDeletion);
+document.getElementById('plan-delete-dialog').addEventListener('close', commitPlanDeletion);
 document.getElementById('start-plan').addEventListener('click', () => startPlanWorkout(completePlanDraft()));
 document.getElementById('start-plan-preset').addEventListener('click', () => {
   const plan = {...selectedPresetDraft(), id:planIdentity(), updatedAt:Date.now()};
@@ -434,7 +581,9 @@ document.getElementById('start-saved-plan').addEventListener('click', () => {
   startPlanWorkout(savedPlans.find(plan => plan.id === planSavedSelect.value), true);
 });
 planSavedSelect.addEventListener('change', () => {
-  document.getElementById('start-saved-plan').disabled = !planSavedSelect.value;
+  if (planSavedSelect.hasAttribute('aria-invalid')) markSetField(planSavedSelect, '');
+  for (const id of ['start-saved-plan', 'rename-saved-plan', 'delete-saved-plan'])
+    document.getElementById(id).disabled = !planSavedSelect.value;
 });
 document.getElementById('start-next-plan').addEventListener('click', startNextPlanExercise);
 for (const card of cards.values()) card.querySelector('.next-planned-exercise').addEventListener('click', startNextPlanExercise);

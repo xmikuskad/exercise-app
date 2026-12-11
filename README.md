@@ -24,13 +24,17 @@ python src/build_fitcamp.py
 
 Výstupom je samostatný `docs/index.html`. GitHub Pages publikuje tento priečinok z vetvy `main`.
 
-Test v prehliadači vyžaduje Node.js 22+ a Chrome alebo Chromium.
+Testy v prehliadači vyžadujú Node.js 22+ a Playwright.
 
 ```sh
-node tests/check_fitcamp.mjs
+npm ci
+npx playwright install chromium firefox webkit
+npm run test:chromium
+npm run test:smoke -- firefox
+npm run test:smoke -- webkit
 ```
 
-Príkaz `node tests/check_fitcamp.mjs --finish-only` spustí len regresný scenár ukončenia. Rovnaký scenár vo Firefoxe spustíš cez `node tests/check_finish_firefox.mjs`. [Pokrytie testov a nastavenie prehliadačov](tests/README.md).
+GitHub Actions spúšťa plnú Chromium regresiu a Firefox/WebKit smoke testy pri pull requestoch do `main`. Pri zlyhaní ukladá snímky a logy. [Pokrytie testov a manuálna kontrola v Safari na iPhone](tests/README.md).
 
 ## Úložisko a súkromie
 

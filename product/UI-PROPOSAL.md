@@ -17,7 +17,7 @@ Schválený smer. Etapy a stav implementácie sú v [TODO](../TODO.md). Podklady
 
 **Dnes** dostane jednu hlavnú akciu podľa stavu. Pri rozpracovanom tréningu je to **Pokračovať v tréningu**. Pri zvolenom pláne **Začať tréning**. Prvý používateľ vidí odporúčanú šablónu a možnosť spustiť voľný tréning. Rozcvička je vedľa štartu ako voliteľný krok.
 
-**Aktívny cvik** ukáže názov v oboch jazykoch, pozíciu v pláne, počet sérií a jednu konkrétnu technickú pomôcku. Akcia **Technika** otvorí podrobný návod, video a svalovú ilustráciu. Návrat zachová rozpísaný zápis aj polohu v tréningu. Zápis je hneď pod názvom cviku. **Uložiť a pokračovať** potvrdí série naraz a otvorí ďalší cvik. V prehľade tréningu sa dá preskočiť poradie alebo vymeniť obsadený cvik.
+**Aktívny cvik** ukáže názov v oboch jazykoch, krátky technický pokyn, pozíciu v pláne, minulé hodnoty a polia na série. Odkaz **Technika** presunie používateľa nižšie na tej istej obrazovke k úplnému návodu, videu a svalovej ilustrácii. **Späť** z tejto časti obnoví polohu pri zápise. Pri návšteve detailu súvisiaceho cviku zachová rozpísané série a vráti používateľa k odkazu, ktorý otvoril. **Uložiť a pokračovať** potvrdí série naraz a otvorí ďalší cvik plánu. Po voľnom alebo poslednom plánovanom cviku sa otvorí Dnes. Výmenu nájdeš v možnostiach cviku aj v prehľade tréningu.
 
 **Svaly** sa počas aktívneho tréningu dajú otvoriť z tréningovej lišty naprieč sekciami. Pri treťom cviku na rovnaký hlavný sval sa pri výbere zobrazí konkrétny sval a akcie **Vybrať iný** a **Pokračovať**. Historické pokrytie má vlastný kontext v Histórii a používa rovnakú anatómiu aj pomenovania.
 
@@ -34,7 +34,7 @@ Schválený smer. Etapy a stav implementácie sú v [TODO](../TODO.md). Podklady
 
 **História** je zoznam tréningov zoradených podľa dátumu. Detail ukáže jednotlivé cviky, série a údaje z poslednej návštevy, keď sú dostupné. **Porovnať pokrytie** má rýchly výber posledných dvoch alebo troch tréningov. Pod mapou sú najprv chýbajúce hlavné partie a konkrétne návrhy na pridanie do plánu.
 
-**Katalóg** má jednoduché riadky s názvom, svalovou skupinou a prípadným štítkom **Základ**. Detail cviku je samostatná obrazovka. Zdieľa obsah s technikou v tréningu. Náhrady sa ponúkajú pri konkrétnom cviku.
+**Katalóg** má jednoduché riadky s názvom, svalovou skupinou a prípadným štítkom **Základ**. Otvorenie riadka zobrazí samostatný **Detail cviku**. Návod, video a svalovú ilustráciu zdieľa s časťou **Technika**, ktorá v tréningu zostáva na obrazovke aktívneho cviku pod zápisom sérií. Náhrady sa ponúkajú pri konkrétnom cviku.
 
 ## Vizuálny smer a kritériá na schválenie
 

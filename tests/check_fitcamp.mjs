@@ -60,8 +60,8 @@ try {
     if (evaluated.exceptionDetails) throw new Error(evaluated.result.description || evaluated.exceptionDetails.text);
     return evaluated.result.value;
   };
-  const viewport = (width) => command('Emulation.setDeviceMetricsOverride',
-    {width, height:820, deviceScaleFactor:1, mobile:true});
+  const viewport = (width, height = 820) => command('Emulation.setDeviceMetricsOverride',
+    {width, height, deviceScaleFactor:1, mobile:true});
   const screenshot = async (file) => {
     const image = await command('Page.captureScreenshot', {format:'png', fromSurface:true});
     await writeFile(resolve(artifacts, file), Buffer.from(image.data, 'base64'));
@@ -108,6 +108,15 @@ try {
     assert.deepEqual(pageErrors, [], 'Uncaught application errors');
     assert.deepEqual(await inspect('window.cspViolations'), [], 'Content Security Policy violations');
   };
+  const checkTechniqueBack = async (exercise, source) => {
+    const link = '#' + exercise + ' .exercise-technique-link';
+    await clickUI(link);
+    await waitFor(`location.hash === '#${exercise}-technique' && document.querySelector('#detail-back').hash === '${source}'`,
+      'Technique did not open with a Back link to the exercise');
+    await clickUI('#detail-back');
+    await waitFor(`location.hash === '${source}' && document.activeElement.matches('${link}') &&
+      Math.abs(scrollY - history.state.scrollY) <= 1`, 'Back did not restore the exercise viewport and Technique link');
+  };
   const checkFinish = () => checkWorkoutFinishFlow({inspect, clickUI, waitFor,
     reload:() => command('Page.reload'), assertCleanPage});
   suite: {
@@ -136,10 +145,46 @@ try {
     card.querySelector('.exercise-name .english-name[lang=en]').textContent.startsWith('(') &&
     card.querySelector('.exercise-name .english-name[lang=en]').textContent.endsWith(')') &&
     card.querySelectorAll('.checkpoints li').length === 3)`), true);
+  assert.deepEqual(await inspect(`[document.querySelectorAll('#cviky > .category > h2').length,
+    document.querySelectorAll('#planovac > .plan-library h2').length,
+    document.querySelector('#plan-editor-title').tagName]`), [9, 2, 'H1']);
   await screenshot('fitcamp-mobile.png');
-  await inspect('location.hash = "#press"');
-  await delay(250);
-  assert.equal(await inspect('location.hash === "#press" && document.querySelector("#press").open'), true);
+  await inspect(`location.hash = '#cviky'`);
+  await delay(100);
+  await inspect(`(() => {
+    const search = document.querySelector('#exercise-search');
+    search.value = 'leg press';
+    search.dispatchEvent(new Event('input'));
+    document.querySelector('#press .exercise-result').focus();
+  })()`);
+  await command('Accessibility.enable');
+  const resultObject = await command('Runtime.evaluate', {
+    expression:'document.querySelector("#press .exercise-result")', returnByValue:false,
+  });
+  const resultTree = await command('Accessibility.getPartialAXTree', {
+    objectId:resultObject.result.objectId, fetchRelatives:false,
+  });
+  const resultLink = resultTree.nodes.find(node => node.role?.value === 'link');
+  assert.ok(resultLink?.name?.value.includes('Tlak na nohy'), 'Catalog exercise result must expose a named link');
+  assert.equal(/[+−›]/.test(resultLink.name.value), false, 'Decorative symbols must not be in the link name');
+  await command('Input.dispatchKeyEvent', {type:'keyDown', key:'Enter', code:'Enter', windowsVirtualKeyCode:13});
+  await command('Input.dispatchKeyEvent', {type:'keyUp', key:'Enter', code:'Enter', windowsVirtualKeyCode:13});
+  await waitFor(`location.hash === '#press' && document.activeElement?.classList.contains('exercise-detail-title')`,
+    'Enter did not open the exercise and focus its title');
+  assert.equal(await inspect(`document.querySelector('#press').classList.contains('view-exercise')`), true);
+  assert.equal(await inspect(`document.title.includes('Tlak na nohy')`), true);
+  assert.equal(await inspect(`document.querySelectorAll('#press .inside h2').length >= 3 &&
+    !document.querySelector('#press .inside h3')`), true);
+  const headingObject = await command('Runtime.evaluate', {
+    expression:'document.querySelector("#press .exercise-detail-title")', returnByValue:false,
+  });
+  const headingTree = await command('Accessibility.getPartialAXTree', {
+    objectId:headingObject.result.objectId, fetchRelatives:false,
+  });
+  assert.equal(headingTree.nodes.some(node => node.role?.value === 'heading' && node.name?.value.includes('Tlak na nohy')), true);
+  await command('Input.dispatchKeyEvent', {type:'keyDown', key:'Tab', code:'Tab', windowsVirtualKeyCode:9});
+  await command('Input.dispatchKeyEvent', {type:'keyUp', key:'Tab', code:'Tab', windowsVirtualKeyCode:9});
+  assert.equal(await inspect(`document.activeElement?.matches('#press .start-exercise')`), true);
   assert.equal(await inspect(`(() => {
     const card = document.querySelector('#press');
     const action = card.querySelector('.start-exercise').getBoundingClientRect();
@@ -150,6 +195,15 @@ try {
       demo.height >= 48 && Math.abs(demo.height - source.height) < 1 && Math.abs(demo.width - source.width) < 1;
   })()`), true);
   await screenshot('fitcamp-exercise.png');
+  await inspect('history.back()');
+  await waitFor(`location.hash === '#cviky' && document.activeElement?.matches('#press .exercise-result')`,
+    'Back did not restore the original catalog result focus');
+  assert.equal(await inspect(`document.querySelector('#exercise-search').value === 'leg press' &&
+    document.querySelectorAll('.card:not([hidden])').length === 1`), true);
+  await inspect('history.forward()');
+  await waitFor(`location.hash === '#press' && document.activeElement?.classList.contains('exercise-detail-title')`,
+    'Forward did not restore the exercise detail');
+  await checkTechniqueBack('press', '#press');
   await inspect(`document.querySelector('#press .exercise-checks').open = true;
     document.querySelector('#press .checkpoints').scrollIntoView({block:'start'})`);
   await screenshot('fitcamp-checkpoints.png');
@@ -178,6 +232,17 @@ try {
   await inspect(`document.querySelector('#press .demo-toggle').click()`);
   assert.equal(await inspect(`document.querySelector('#press video').paused &&
     document.getElementById('press-video').hidden`), true);
+  await inspect(`document.querySelector('#press .demo-toggle').click()`);
+  await waitFor(`document.querySelector('#press video').currentTime > 0.25`, 'Exercise demo did not start');
+  const demoPosition = await inspect(`document.querySelector('#press video').currentTime`);
+  await inspect(`document.querySelector('.app-nav a[href="#dennik"]').click()`);
+  await waitFor(`location.hash === '#dennik'`, 'History did not open');
+  assert.equal(await inspect(`document.querySelector('#press video').paused &&
+    Math.abs(document.querySelector('#press video').currentTime - ${demoPosition}) < 0.2`), true);
+  await inspect(`history.back()`);
+  await waitFor(`location.hash === '#press'`, 'Back did not restore the exercise detail');
+  assert.equal(await inspect(`document.querySelector('#press video').paused &&
+    Math.abs(document.querySelector('#press video').currentTime - ${demoPosition}) < 0.2`), true);
   const clipTest = await inspect(`(async () => {
     const clips = Array.from(document.querySelectorAll('video'));
     const results = [];
@@ -207,9 +272,12 @@ try {
   })()`);
   assert.equal(clipTest.length, 54);
   assert.deepEqual(clipTest.filter(clip => !clip.ok), []);
+  await inspect(`document.querySelector('#press video').play()`);
+  await waitFor(`document.querySelector('#press video').currentTime > ${demoPosition + 0.2}`, 'Exercise demo did not resume');
   await inspect(`document.querySelector("#press a[href='#sit']").click()`);
   await delay(250);
-  assert.equal(await inspect('location.hash === "#sit" && document.querySelector("#sit").open'), true);
+  assert.equal(await inspect(`location.hash === '#sit' && document.querySelector('#sit').classList.contains('view-exercise')`), true);
+  assert.equal(await inspect(`document.querySelector('#press video').paused`), true);
   await inspect(`document.querySelector('#sit .exercise-note').value = '2 × 10';
     document.querySelector('#sit .track .save').click();`);
   assert.equal(await inspect(`document.querySelector('#sit .last').textContent.includes('2 × 10')`), true);
@@ -220,6 +288,33 @@ try {
     await delay(100);
   assert.equal(await inspect(`document.querySelector('#sit .last').textContent.includes('2 × 10')`), true);
   const defaultDate = await inspect(`document.querySelector('#training-date').value`);
+  const dateRollover = await inspect(`(() => {
+    const realDate = Date;
+    const input = document.querySelector('#training-date');
+    window.__journalClock = new realDate(input.value + 'T23:59:00');
+    window.Date = class extends realDate {
+      constructor(...args) { super(...(args.length ? args : [window.__journalClock])); }
+      static now() { return window.__journalClock.getTime(); }
+    };
+    const nextDay = new realDate(window.__journalClock);
+    nextDay.setDate(nextDay.getDate() + 1);
+    nextDay.setHours(0, 1, 0, 0);
+    window.__journalClock = nextDay;
+    window.dispatchEvent(new Event('focus'));
+    const advancedDefault = input.value === today() && input.max === today();
+    input.value = '2025-10-12';
+    input.dispatchEvent(new Event('input', {bubbles:true}));
+    const followingDay = new realDate(window.__journalClock);
+    followingDay.setDate(followingDay.getDate() + 1);
+    followingDay.setHours(0, 1, 0, 0);
+    window.__journalClock = followingDay;
+    window.dispatchEvent(new Event('focus'));
+    const preservedSelection = input.value === '2025-10-12' && input.max === today();
+    window.Date = realDate;
+    input.value = '${defaultDate}';
+    return {advancedDefault, preservedSelection};
+  })()`);
+  assert.deepEqual(dateRollover, {advancedDefault:true, preservedSelection:true});
   await inspect(`document.querySelector('#sit .edit').click();
     document.querySelector('#sit .edit-date input').value = '2025-10-13';
     document.querySelector('#sit .exercise-note').value = '3 × 8';
@@ -230,11 +325,24 @@ try {
   await inspect(`const testSearch = document.querySelector('#exercise-search');
     testSearch.value = 'lytka'; testSearch.dispatchEvent(new Event('input'));`);
   assert.equal(await inspect(`document.querySelectorAll('.card:not([hidden])').length`), 4);
+  for (const term of ['kladka', 'kladky', 'kladke', 'kladkou', 'cable']) {
+    await inspect(`testSearch.value = ${JSON.stringify(term)}; testSearch.dispatchEvent(new Event('input'))`);
+    assert.equal(await inspect(`document.querySelectorAll('.card:not([hidden])').length`), 11, term + ' should find every cable exercise');
+    assert.equal(await inspect(`Array.from(document.querySelectorAll('.card:not([hidden])')).every(card => card.dataset.equipmentKind === 'cable')`), true);
+  }
+  await inspect(`testSearch.value = 'shoulder press'; testSearch.dispatchEvent(new Event('input'))`);
+  assert.equal(await inspect(`document.querySelectorAll('.card:not([hidden])').length`), 2);
+  await inspect(`testSearch.value = 'lytka'; testSearch.dispatchEvent(new Event('input'))`);
+  assert.equal(await inspect(`document.querySelectorAll('.card:not([hidden])').length`), 4);
+  await inspect(`testSearch.value = 'qzvexample'; testSearch.dispatchEvent(new Event('input'))`);
+  assert.equal(await inspect(`document.querySelectorAll('.card:not([hidden])').length`), 0);
+  assert.equal(await inspect(`!document.querySelector('#empty-search').hidden`), true);
   await inspect(`testSearch.value = 'low row'; testSearch.dispatchEvent(new Event('input'))`);
   assert.equal(await inspect(`document.querySelectorAll('.card:not([hidden])').length`), 1);
   assert.equal(await inspect(`document.querySelector('.card:not([hidden])').id`), 'row');
   await inspect(`document.querySelector('#recent-items a').click()`);
-  assert.equal(await inspect(`document.querySelectorAll('.card:not([hidden])').length`), 53);
+  assert.equal(await inspect(`document.querySelector('#exercise-search').value`), 'low row',
+    'Opening a detail from History changed the filter in Catalog');
 
   const pressButton = (id, button) =>
     inspect(`document.querySelector('#${id} .${button}').click()`);
@@ -251,7 +359,7 @@ try {
   };
   const enterSet = (row, amount, weight = '', side = 'both') => inspect(`
     (() => {
-      const set = document.querySelectorAll('.set-sheet-group')[${row}];
+      const set = document.querySelectorAll('#set-sheet-rows .set-sheet-group')[${row}];
       const repInput = set.querySelector('.set-row-amount');
       repInput.value = ${JSON.stringify(amount)};
       set.querySelector('.set-row-weight').value = ${JSON.stringify(weight)};
@@ -302,6 +410,29 @@ try {
     getComputedStyle(document.querySelector('#cviky .group-menu')).display === 'none' &&
     !document.querySelector('#chest .log-set-link') &&
     document.querySelector('.set-row-amount').getBoundingClientRect().bottom < innerHeight - 50`), true);
+  assert.equal(await inspect(`(() => {
+    const card = document.querySelector('#chest');
+    const form = card.querySelector('#record-set');
+    const technique = card.querySelector('#chest-technique');
+    return form.getBoundingClientRect().top < technique.getBoundingClientRect().top &&
+      [...card.querySelectorAll('.save')].filter(button => button.getClientRects().length).length === 1;
+  })()`), true);
+  await viewport(320);
+  await waitFor('innerWidth === 320 && innerHeight === 820', 'Narrow viewport did not settle');
+  await inspect(`document.querySelector('.set-row-amount').focus()`);
+  await viewport(320, 390);
+  await waitFor(`document.documentElement.classList.contains('keyboard-open')`,
+    'Reduced viewport did not reveal the focused set field: ' +
+      await inspect(`JSON.stringify({innerHeight, viewportHeight:visualViewport.height, fullViewportHeight,
+        active:document.activeElement?.className})`));
+  assert.equal(await inspect(`(() => {
+    const {x, y, width, height} = document.activeElement.getBoundingClientRect();
+    return document.elementFromPoint(x + width / 2, y + height / 2) === document.activeElement &&
+      getComputedStyle(document.querySelector('.app-nav')).display === 'none';
+  })()`), true);
+  await inspect(`document.activeElement.blur()`);
+  await viewport(390);
+  await waitFor(`!document.documentElement.classList.contains('keyboard-open')`, 'Navigation did not return after dismissing the keyboard');
   await inspect(`location.hash = '#dennik'`);
   await waitFor(`!document.getElementById('dennik').hidden`, 'History did not open during training');
   await clickUI('#resume-workout');
@@ -317,6 +448,18 @@ try {
   assert.equal(await inspect(`document.querySelectorAll('.set-sheet-group').length`), 3);
   await enterSet(0, '10', '27,5');
   await enterSet(1, '8', '30');
+  await checkTechniqueBack('chest', '#chest-log');
+  assert.equal(await inspect(`document.querySelector('.set-row-weight').value`), '27,5');
+  const activeRelatedLink = '#chest-details a[href^="#"]';
+  const targetExercise = await inspect(`document.querySelector('${activeRelatedLink}').hash`);
+  await clickUI(activeRelatedLink);
+  await waitFor(`location.hash === ${JSON.stringify(targetExercise)} &&
+    document.querySelector(location.hash).classList.contains('view-exercise') &&
+    document.querySelector('#detail-back').hash === '#chest-log'`, 'The related exercise did not open');
+  await clickUI('#detail-back');
+  await waitFor(`location.hash === '#chest-log' && document.activeElement.matches('${activeRelatedLink}')`,
+    'Back did not restore the related exercise link position');
+  assert.equal(await inspect(`document.querySelector('.set-row-weight').value`), '27,5');
   await command('Page.reload');
   for (let i = 0; i < 60 && await activeExercise() !== 'chest'; i++) await delay(100);
   assert.equal(await activeExercise(), 'chest', 'exercise running before reload should remain active');
@@ -467,13 +610,17 @@ try {
   assert.deepEqual(await inspect(`[...document.querySelectorAll('.set-row-amount')].map(input => input.value)`), ['11','8','']);
   await inspect(`location.hash = '#sideplank'`);
   await delay(150);
-  assert.equal(await inspect(`document.querySelector('#sideplank').open`), true);
+  assert.equal(await inspect(`document.querySelector('#sideplank').classList.contains('view-exercise')`), true);
   await screenshot('fitcamp-side-plank.png');
   await inspect(`location.hash = '#biceps'`);
   await delay(150);
-  await clickUI('#biceps .exercise-muscle-link');
-  await waitFor(`location.hash === '#biceps-muscles' && document.querySelector('#biceps-muscles img').getClientRects().length > 0`,
-    'Muscle shortcut did not open the map');
+  await clickUI('#biceps .exercise-technique-link');
+  await waitFor(`location.hash === '#biceps-technique' &&
+    document.querySelector('#biceps-technique #biceps-muscles img').getClientRects().length > 0`,
+    'Technique did not include the muscle map');
+  await inspect(`location.hash = '#biceps-muscles'`);
+  await waitFor(`location.hash === '#biceps-muscles' && document.querySelector('#biceps').classList.contains('view-exercise')`,
+    'Existing muscle deep link did not open');
   await screenshot('fitcamp-muscle-map.png');
   await inspect(`location.hash = '#rozc'`);
   await delay(150);
@@ -516,7 +663,62 @@ try {
   await inspect(`document.querySelector('#finish-running').click(); document.querySelector('#finish-workout').click()`);
   assert.equal(await activeExercise(), null);
 
-  await inspect(`location.hash = '#planovac'; document.querySelector('#load-plan-preset').click()`);
+  await inspect(`location.hash = '#planovac'; document.querySelector('#new-plan-draft').click();
+    const group = document.querySelector('#plan-group'); group.value = 'quads'; group.dispatchEvent(new Event('change'))`);
+  assert.equal(await inspect(`document.querySelector('#plan-picks-count').textContent`),
+    'Zobrazených 8 z 9 cvikov dostupných na pridanie.');
+  assert.equal(await inspect(`document.querySelector('#plan-picks-more').hidden &&
+    !document.querySelector('#plan-picks a[href="#extension"]')`), false);
+  await clickUI('#plan-picks-more');
+  await waitFor(`document.querySelectorAll('#plan-picks li').length === 9 &&
+    document.querySelector('#plan-picks-more').hidden`, 'Show more did not reveal every exercise in the group: ' +
+      await inspect(`JSON.stringify({count:document.querySelector('#plan-picks-count').textContent,
+        rows:document.querySelectorAll('#plan-picks li').length,
+        hidden:document.querySelector('#plan-picks-more').hidden,
+        focus:document.activeElement?.outerHTML})`));
+  assert.equal(await inspect(`document.querySelector('#plan-picks a[href="#extension"]') !== null &&
+    document.activeElement.matches('#plan-picks a[href="#extension"]')`), true);
+  await viewport(320);
+  assert.equal(await inspect('document.documentElement.scrollWidth <= innerWidth'), true);
+  await viewport(390);
+  await inspect(`document.querySelector('#plan-picks a[href="#extension"]').closest('li').querySelector('button').click()`);
+  assert.equal(await inspect(`draft.items.filter(item => item.exercise === 'extension').length === 1 &&
+    !document.querySelector('#plan-picks a[href="#extension"]') &&
+    document.querySelector('#plan-picks-count').textContent === '8 cvikov dostupných na pridanie.'`), true);
+  assert.equal(await inspect(`addExerciseToDraft('extension') === null &&
+    draft.items.filter(item => item.exercise === 'extension').length === 1`), true);
+
+  await inspect(`addExerciseToDraft('dbshoulder')`);
+  await viewport(320);
+  assert.equal(await inspect(`(() => {
+    const row = document.querySelector('#plan-items [data-exercise="dbshoulder"]');
+    const link = row.querySelector('.plan-item-exercise-link');
+    const title = link.querySelector('strong');
+    const linkBox = link.getBoundingClientRect();
+    const toolsBox = row.querySelector('.plan-item-tools').getBoundingClientRect();
+    return linkBox.height >= 44 &&
+      title.getBoundingClientRect().height > parseFloat(getComputedStyle(title).lineHeight) * 1.5 &&
+      linkBox.bottom <= toolsBox.top &&
+      link.querySelector('small').textContent.length > 0;
+  })()`), true);
+  assert.equal(await inspect('document.documentElement.scrollWidth <= innerWidth'), true);
+  await inspect(`document.querySelector('#plan-items [data-exercise="dbshoulder"] input').focus()`);
+  await command('Input.dispatchKeyEvent', {type:'keyDown', key:'Tab', code:'Tab', modifiers:8, windowsVirtualKeyCode:9});
+  await command('Input.dispatchKeyEvent', {type:'keyUp', key:'Tab', code:'Tab', modifiers:8, windowsVirtualKeyCode:9});
+  assert.equal(await inspect(`document.activeElement.matches('#plan-items [data-exercise="dbshoulder"] .plan-item-exercise-link') &&
+    document.activeElement.matches(':focus-visible') && getComputedStyle(document.activeElement).outlineStyle !== 'none'`), true);
+  await viewport(390);
+  assert.equal(await inspect(`document.querySelector('#plan-items [data-exercise="dbshoulder"] .plan-item-exercise-link').getBoundingClientRect().height >= 44`), true);
+  assert.equal(await inspect('document.documentElement.scrollWidth <= innerWidth'), true);
+  await clickUI('#plan-items [data-exercise="dbshoulder"] .plan-item-exercise-link');
+  await waitFor(`location.hash === '#dbshoulder'`, 'Planned exercise header did not open the exercise');
+  await clickUI('#detail-back');
+  await waitFor(`location.hash === '#plan-editor-title' &&
+    document.activeElement.matches('#plan-items [data-exercise="dbshoulder"] .plan-item-exercise-link')`,
+    'Returning from exercise detail did not restore the plan editor and selected row');
+  await inspect(`location.hash = '#planovac'`);
+
+  await inspect(`document.querySelector('#load-plan-preset').click()`);
   assert.equal(await inspect(`document.querySelectorAll('#plan-preset option').length`), 4);
   assert.equal(await inspect(`document.querySelectorAll('#plan-items li[data-exercise]').length`), 7);
   assert.equal(await inspect(`document.querySelector('#plan-warnings').children.length`), 0);
@@ -538,16 +740,46 @@ try {
   `);
   assert.equal(await inspect(`document.querySelector('#plan-items li').dataset.exercise`), 'chest');
   assert.equal(await inspect(`document.querySelector('#plan-saved option:checked').textContent`), 'FitCamp plán na skúšku');
+  const savedPlanIdentity = await inspect(`draft.id`);
+  await inspect(`document.querySelector('#rename-saved-plan').click()`);
+  assert.equal(await inspect(`document.querySelector('#plan-rename-dialog').open &&
+    document.querySelector('#plan-rename-name').value === 'FitCamp plán na skúšku'`), true);
+  await inspect(`document.querySelector('#cancel-plan-rename').click()`);
+  assert.equal(await inspect(`savedPlans.find(plan => plan.id === ${JSON.stringify(savedPlanIdentity)}).name === 'FitCamp plán na skúšku' &&
+    draft.name === 'FitCamp plán na skúšku'`), true);
+  await inspect(`document.querySelector('#rename-saved-plan').click();
+    document.querySelector('#plan-rename-name').value = 'FitCamp skúšobný plán';
+    document.querySelector('#plan-rename-form').requestSubmit()`);
+  assert.equal(await inspect(`savedPlans.find(plan => plan.id === ${JSON.stringify(savedPlanIdentity)}).name === 'FitCamp skúšobný plán' &&
+    draft.id === ${JSON.stringify(savedPlanIdentity)} && draft.name === 'FitCamp skúšobný plán' &&
+    document.querySelector('#plan-saved').value === ${JSON.stringify(savedPlanIdentity)}`), true);
   await inspect(`document.querySelector('#plan-validation').scrollIntoView({block:'start'})`);
   await screenshot('fitcamp-plan-coverage.png');
   await command('Page.reload');
   for (let i = 0; i < 60 && !await inspect(`document.querySelector('#plan-items li')?.dataset.exercise === 'chest'`); i++)
     await delay(100);
-  assert.equal(await inspect(`document.querySelector('#plan-name').value`), 'FitCamp plán na skúšku');
+  assert.equal(await inspect(`document.querySelector('#plan-name').value`), 'FitCamp skúšobný plán');
   assert.equal(await inspect(`document.querySelector('[data-warmup-group=shoulders] .warmup-selection').textContent`), 'Vynechané');
   await inspect(`document.querySelector('#start-plan').click()`);
-  assert.equal(await inspect(`document.querySelector('#plan-execution-name').textContent`), 'FitCamp plán na skúšku');
+  assert.equal(await inspect(`document.querySelector('#plan-execution-name').textContent`), 'FitCamp skúšobný plán');
   assert.equal(await inspect(`document.querySelector('#plan-execution-status').textContent`), 'Hotovo 0 z 7');
+  const deletePlanSnapshot = await inspect(`JSON.stringify({history:workoutHistory, presets:planPresets, plan:activeWorkout.plan})`);
+  await inspect(`location.hash = '#planovac'`);
+  await waitFor(`!document.querySelector('#planovac').hidden`, 'Plan library did not reopen');
+  await inspect(`document.querySelector('#delete-saved-plan').click()`);
+  assert.equal(await inspect(`document.querySelector('#plan-delete-dialog').open &&
+    document.querySelector('#plan-delete-description').textContent.includes('FitCamp skúšobný plán')`), true);
+  await inspect(`document.querySelector('#plan-delete-dialog button[value=cancel]').click()`);
+  assert.equal(await inspect(`savedPlans.some(plan => plan.id === ${JSON.stringify(savedPlanIdentity)}) &&
+    activeWorkout.plan.name === 'FitCamp skúšobný plán'`), true);
+  await inspect(`document.querySelector('#delete-saved-plan').click();
+    document.querySelector('#plan-delete-dialog button[value=delete]').click()`);
+  await waitFor(`!savedPlans.some(plan => plan.id === ${JSON.stringify(savedPlanIdentity)})`, 'Saved plan deletion did not finish');
+  assert.equal(await inspect(`!savedPlans.some(plan => plan.id === ${JSON.stringify(savedPlanIdentity)}) &&
+    draft.id === '' && draft.name === 'FitCamp skúšobný plán' && draft.items.length === 7 &&
+    document.querySelector('#plan-editor-title').textContent === 'Zostava tréningu'`), true);
+  assert.equal(await inspect(`JSON.stringify({history:workoutHistory, presets:planPresets, plan:activeWorkout.plan})`),
+    deletePlanSnapshot);
   await inspect(`document.querySelector('#start-next-plan').click()`);
   assert.equal(await activeExercise(), 'chest');
   assert.equal(await inspect(`document.querySelector('#planned-set-dose').textContent.includes('2 série')`), true);
@@ -563,6 +795,9 @@ try {
   for (let i = 0; i < 60 && await activeExercise() !== 'press'; i++) await delay(100);
   assert.equal(await activeExercise(), 'press');
   assert.equal(await inspect(`document.querySelector('#plan-execution-status').textContent`), 'Hotovo 1 z 7');
+  assert.equal(await inspect(`!savedPlans.some(plan => plan.id === ${JSON.stringify(savedPlanIdentity)}) &&
+    draft.id === '' && draft.name === 'FitCamp skúšobný plán' && draft.items.length === 7 &&
+    activeWorkout.plan.name === 'FitCamp skúšobný plán'`), true);
   assert.equal(await inspect(`!document.getElementById('live-map-dock').hidden &&
     getComputedStyle(document.querySelector('.app-header')).position === 'sticky'`), true);
   assert.equal(await inspect(`[...document.querySelectorAll('nav a')].every(a => !['#svalovica','#fitcamp'].includes(a.hash))`), true);
@@ -570,9 +805,68 @@ try {
   await inspect(`location.hash = '#dennik'`);
   await delay(100);
   assert.equal(await inspect(`[...document.querySelectorAll('main > section:not([hidden])')].map(section => section.id).join(',')`), 'dennik');
-  await inspect(`document.querySelector('#history-workouts .history-workout').click()`);
+  const editableHistoryIndex = await inspect(`workoutHistory.findIndex(workout =>
+    workout.exercises.some(block => block.exercise === 'dbpress' && block.sets.length))`);
+  assert.ok(editableHistoryIndex >= 0, 'No completed workout with a recorded dumbbell press set');
+  await inspect(`document.querySelectorAll('#history-workouts .history-workout')[${editableHistoryIndex}].click()`);
   await delay(80);
   assert.equal(await inspect(`!document.querySelector('#historia-trening').hidden && document.querySelector('#history-workout-detail li') !== null`), true);
+  const historySetBeforeEdit = JSON.parse(await inspect(`JSON.stringify((() => {
+    const workout = workoutHistory.find(item => item.id === viewedWorkoutId);
+    const block = workout.exercises.find(item => item.exercise === 'dbpress');
+    return {id:workout.id,startedAt:workout.startedAt,finishedAt:workout.finishedAt,
+      amount:block.sets[0].amount,weight:block.sets[0].weight,side:block.sets[0].side};
+  })())`));
+  await clickUI('#edit-history-sets');
+  const editedAmount = historySetBeforeEdit.amount + 1;
+  await inspect(`document.querySelector('#history-set-edit-form [data-exercise="dbpress"] .history-set-amount').value = ${editedAmount};
+    document.querySelector('#history-set-edit-form button[type=button]').click()`);
+  assert.equal(await inspect(`workoutHistory.find(item => item.id === ${JSON.stringify(historySetBeforeEdit.id)}).exercises
+    .find(item => item.exercise === 'dbpress').sets[0].amount === ${historySetBeforeEdit.amount} &&
+    !document.querySelector('#history-set-edit-form')`), true);
+  await clickUI('#edit-history-sets');
+  await inspect(`document.querySelector('#history-set-edit-form [data-exercise="dbpress"] .history-set-amount').value = '0';
+    document.querySelector('#history-set-edit-form').requestSubmit()`);
+  assert.equal(await inspect(`document.querySelector('#history-set-edit-form .history-set-amount[aria-invalid=true]') !== null &&
+    workoutHistory.find(item => item.id === ${JSON.stringify(historySetBeforeEdit.id)}).exercises
+      .find(item => item.exercise === 'dbpress').sets[0].amount === ${historySetBeforeEdit.amount}`), true);
+  await inspect(`document.querySelector('#history-set-edit-form [data-exercise="dbpress"] .history-set-amount').value = '${editedAmount}';
+    document.querySelector('#history-set-edit-form [data-exercise="dbpress"] .history-set-weight').value = '1200';
+    document.querySelector('#history-set-edit-form').requestSubmit()`);
+  assert.equal(await inspect(`document.querySelector('#history-set-edit-form .history-set-weight[aria-invalid=true]') !== null`), true);
+  await inspect(`document.querySelector('#history-set-edit-form [data-exercise="dbpress"] .history-set-weight').value = '8,25';
+    document.querySelector('#history-set-edit-form').requestSubmit()`);
+  assert.equal(await inspect(`(() => {
+    const workout = workoutHistory.find(item => item.id === ${JSON.stringify(historySetBeforeEdit.id)});
+    const set = workout.exercises.find(item => item.exercise === 'dbpress').sets[0];
+    return workout.id === ${JSON.stringify(historySetBeforeEdit.id)} &&
+      workout.startedAt === ${historySetBeforeEdit.startedAt} && workout.finishedAt === ${historySetBeforeEdit.finishedAt} &&
+      set.amount === ${editedAmount} && set.weight === 8.25 && set.side === ${JSON.stringify(historySetBeforeEdit.side)} &&
+      !document.querySelector('#history-set-edit-form');
+  })()`), true);
+  assert.equal(await inspect(`document.querySelector('#history-workout-detail').textContent.includes('${editedAmount} op.')`), true);
+  await inspect(`performancePick.value = 'dbpress'; performancePick.dispatchEvent(new Event('change'))`);
+  assert.equal(await inspect(`document.querySelector('#performance-data').textContent.includes('${editedAmount} op.')`), true);
+  const csvFilesBeforeHistoryEdit = (await readdir(downloadPath)).filter(name => name.endsWith('.csv'));
+  await inspect(`document.querySelector('#export-sets').click()`);
+  let editedCsv;
+  for (let attempt = 0; attempt < 60 && !editedCsv; attempt++) {
+    for (const file of csvFilesBeforeHistoryEdit) {
+      const contents = await readFile(resolve(downloadPath, file), 'utf8');
+      if (contents.includes(',' + historySetBeforeEdit.id + ',completed,dbpress,') &&
+          contents.includes(',' + editedAmount + ',,8.25,')) {
+        editedCsv = contents;
+        break;
+      }
+    }
+    if (!editedCsv) await delay(100);
+  }
+  assert.ok(editedCsv, 'Export after history correction did not include the updated values');
+  const [editedHeader, ...editedLines] = editedCsv.trim().split('\r\n');
+  const editedColumns = editedHeader.split(',');
+  const editedRecords = editedLines.map(line => Object.fromEntries(line.split(',').map((value, index) => [editedColumns[index], value])));
+  assert.ok(editedRecords.some(row => row.workout_id === historySetBeforeEdit.id && row.exercise_id === 'dbpress' &&
+    row.reps === String(editedAmount) && row.weight_kg === '8.25'));
   const savedCount = await inspect('savedPlans.length');
   await inspect(`document.querySelector('#save-workout-template').click()`);
   assert.equal(await inspect('savedPlans.length'), savedCount + 1);
@@ -588,20 +882,25 @@ try {
   assert.equal(await inspect('activeWorkout.plan.name'), 'Celé telo A');
   await waitFor(`document.querySelector('#press').classList.contains('view-exercise')`, 'First exercise did not open');
   await enterSet(0, '', '20');
+  await clickUI('#press .exercise-options-menu summary');
   await clickUI('#swap-current-exercise');
   assert.equal(await inspect(`document.querySelector('#substitution-status').textContent.includes('rozpísané série') &&
     !document.querySelector('#substitution-choices button')`), true);
   await clickUI('#exercise-substitutions form button');
   assert.equal(await inspect(`document.querySelector('.set-row-weight').value`), '20');
-  await enterSet(0, '', '');
   const savedLibraryBeforeSwap = await inspect('JSON.stringify(savedPlans)');
-  await clickUI('#swap-current-exercise');
+  await inspect(`activeWorkout.running = null; persistWorkout(); renderWorkout(); location.hash = 'teraz'`);
+  await waitFor(`!document.querySelector('#teraz').hidden`, 'Could not return to the idle plan');
+  await clickUI('#plan-execution-list li[data-exercise=press] button');
   await inspect(`substitutionEquipment.select.value = 'floor'; substitutionEquipment.select.dispatchEvent(new Event('change'))`);
-  assert.equal(await inspect(`(() => {
+  const floorSubstitutions = await inspect(`(() => {
     const choices = [...document.querySelectorAll('#substitution-choices button')];
-    return choices.some(button => button.dataset.exercise === 'bodyweightsquat') &&
-      choices.every(button => cards.get(button.dataset.exercise).dataset.equipmentKind === 'floor');
-  })()`), true);
+    return choices.map(button => ({exercise:button.dataset.exercise,
+      equipment:cards.get(button.dataset.exercise).dataset.equipmentKind}));
+  })()`);
+  assert.ok(floorSubstitutions.some(item => item.exercise === 'bodyweightsquat') &&
+    floorSubstitutions.every(item => item.equipment === 'floor'),
+    JSON.stringify(floorSubstitutions));
   await screenshot('fitcamp-substitutions.png');
   await clickUI('#substitution-choices button[data-exercise=bodyweightsquat]');
   await waitFor(`!document.querySelector('#teraz').hidden && !activeWorkout.running`, 'Swap did not return to the active plan');
@@ -626,8 +925,8 @@ try {
   await clickUI('#finish-running');
   assert.equal(await activeExercise(), 'floorpush');
   assert.equal(await inspect(`activeWorkout.exercises[0].exercise`), 'bodyweightsquat');
-  await inspect(`location.hash = '#planovac'`);
-  await waitFor(`!document.querySelector('#planovac').hidden`, 'Plan editor did not open');
+  await inspect(`location.hash = '#plan-validation'`);
+  await waitFor(`!document.querySelector('#plan-editor').hidden`, 'Plan editor did not open');
   await inspect(`(() => {
     const [muscle, gear] = document.querySelectorAll('#plan-validation .muscle-picker select');
     muscle.value = 'tibant';
@@ -683,6 +982,63 @@ try {
   await chooseComparison('performance-exercise', 'assistpull');
   await chooseComparison('comparison-mode', 'weight');
   assert.deepEqual(await comparisonValues(), ['40 kg', '35 kg', 'Rozdiel: -5 kg']);
+  const historyBeforeAssistanceMetrics = await inspect('JSON.stringify(workoutHistory)');
+  await inspect(`(() => {
+    const make = (id, offset, weight) => {
+      const date = new Date(); date.setHours(12, 0, 0, 0); date.setDate(date.getDate() + offset);
+      const startedAt = date.getTime();
+      return {id, startedAt, finishedAt:startedAt + 2000, exercises:[{exercise:'assistpull',
+        startedAt, finishedAt:startedAt + 1000, sets:[{amount:6, weight, side:null}]}]};
+    };
+    const zero = make('assist-zero', -2, 0);
+    const older = make('assist-older-positive', -35, 10);
+    const blank = make('assist-blank', -1, null);
+    workoutHistory = [zero]; performancePick.value = 'assistpull'; comparisonMode.value = 'weight'; renderPerformance();
+  })()`);
+  assert.equal(await inspect(`document.querySelector('#performance-caption').textContent.includes('zapísaná dopomoc') &&
+    document.querySelector('#performance-data li strong').textContent === '0 kg' &&
+    !document.querySelector('#comparison-mode-field').hidden &&
+    document.querySelector('#comparison-mode option:checked').textContent.includes('Dopomoc')`), true);
+  await inspect(`(() => {
+    const date = new Date(); date.setHours(12, 0, 0, 0); date.setDate(date.getDate() - 35);
+    const startedAt = date.getTime();
+    const older = {id:'assist-older-positive',startedAt,finishedAt:startedAt+2000,
+      exercises:[{exercise:'assistpull',startedAt,finishedAt:startedAt+1000,sets:[{amount:6,weight:10,side:null}]}]};
+    const zero = workoutHistory[0];
+    workoutHistory = [zero, older]; renderPerformance();
+  })()`);
+  assert.equal(await inspect(`document.querySelector('#performance-caption').textContent.includes('zapísaná dopomoc') &&
+    [...document.querySelectorAll('#performance-data li strong')].includes([...document.querySelectorAll('#performance-data li strong')]
+      .find(node => node.textContent === '0 kg'))`), true);
+  assert.deepEqual(await comparisonValues(), ['10 kg', '0 kg', 'Rozdiel: -10 kg']);
+  await inspect(`(() => {
+    const date = new Date(); date.setHours(12, 0, 0, 0); date.setDate(date.getDate() - 1);
+    const startedAt = date.getTime();
+    const blank = {id:'assist-blank',startedAt,finishedAt:startedAt+2000,
+      exercises:[{exercise:'assistpull',startedAt,finishedAt:startedAt+1000,sets:[{amount:6,weight:null,side:null}]}]};
+    const dateOlder = new Date(); dateOlder.setHours(12, 0, 0, 0); dateOlder.setDate(dateOlder.getDate() - 35);
+    const olderStartedAt = dateOlder.getTime();
+    const older = {id:'assist-older-positive',startedAt:olderStartedAt,finishedAt:olderStartedAt+2000,
+      exercises:[{exercise:'assistpull',startedAt:olderStartedAt,finishedAt:olderStartedAt+1000,sets:[{amount:6,weight:10,side:null}]}]};
+    const zero = workoutHistory[0];
+    workoutHistory = [zero, blank, older]; renderPerformance();
+  })()`);
+  assert.equal(await inspect(`(() => {
+    const values = [...document.querySelectorAll('#performance-data li strong')].map(node => node.textContent);
+    return values.includes('0 kg') && values.includes('Bez uvedenej váhy') &&
+      document.querySelector('#comparison-recent').textContent === '0 kg';
+  })()`), true);
+  await inspect(`(() => {
+    const blank = workoutHistory.find(workout => workout.id === 'assist-blank');
+    workoutHistory = [blank]; renderPerformance();
+  })()`);
+  const unweightedAssistanceMetric = await inspect(`JSON.stringify({caption:document.querySelector('#performance-caption').textContent,
+    value:document.querySelector('#performance-data li strong')?.textContent,
+    modeHidden:document.querySelector('#comparison-mode-field').hidden})`);
+  assert.deepEqual(JSON.parse(unweightedAssistanceMetric), {
+    caption:'Najviac zapísaných opakovaní v jednej sérii.', value:'6 opak.', modeHidden:true,
+  });
+  await inspect(`workoutHistory = JSON.parse(${JSON.stringify(historyBeforeAssistanceMetrics)}); renderPerformance()`);
   assert.equal(await inspect('localStorage.getItem(workoutKey)'), storedBeforeComparison);
   assert.equal(await inspect('document.documentElement.scrollWidth <= innerWidth'), true);
   assert.deepEqual(await inspect(`(() => {
