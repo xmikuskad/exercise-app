@@ -10,7 +10,7 @@ GROUPS = (
     ('quads', 'Predné stehná', ('press', 'goblet', 'bodyweightsquat', 'sit', 'split', 'reverselunge', 'stepup', 'hack', 'extension')),
     ('posterior', 'Zadok, zadné a vnútorné stehná', ('curl', 'bridge', 'pronecurl', 'hipthrust', 'cablekick', 'abduction', 'hipadduction')),
     ('calves', 'Lýtka a predkolenie', ('calfstanding', 'calfseated', 'singlecalf', 'toeraise')),
-    ('pushes', 'Hrudník', ('chest', 'push', 'floorpush', 'dbpress', 'incline', 'pecdeck', 'cablefly')),
+    ('pushes', 'Hrudník', ('chest', 'push', 'floorpush', 'dbpress', 'incline', 'pecdeck', 'cablefly', 'pullover')),
     ('pulls', 'Chrbát', ('row', 'lat', 'bandrow', 'dbrow', 'supportedrow', 'assistpull', 'straightpull')),
     ('shoulders', 'Ramená', ('shoulderpress', 'dbshoulder', 'lateral', 'reversefly', 'facepull', 'proney')),
     ('biceps-group', 'Biceps', ('biceps', 'cablecurl', 'hammer', 'preacher')),
@@ -28,7 +28,7 @@ PRIORITY = (
                                     'dbshoulder', 'cablecurl', 'singletricep', 'bodyweightsquat', 'reverselunge', 'floorpush', 'bandrow')),
     ('accessory', 'Doplnok', ('extension', 'cablekick', 'abduction', 'pecdeck', 'cablefly',
                              'straightpull', 'lateral', 'reversefly', 'facepull', 'preacher',
-                             'hammer', 'overhead', 'reversecrunch', 'proney', 'toeraise', 'hipadduction')),
+                             'hammer', 'overhead', 'reversecrunch', 'proney', 'toeraise', 'hipadduction', 'pullover')),
 )
 
 # The exercise list, suggested prescriptions and diagram frames share these IDs.
@@ -36,7 +36,7 @@ PRESCRIPTIONS = {
     'split': '8–10 / strana', 'extension': '10–15', 'curl': '10–15',
     'bridge': '10–15', 'pronecurl': '10–15', 'hipthrust': '8–12', 'abduction': '12–15',
     'calfstanding': '10–15', 'calfseated': '10–15', 'dbrow': '8–12 / strana',
-    'straightpull': '10–15', 'lateral': '10–15', 'reversefly': '10–15',
+    'pullover': '10–15', 'straightpull': '10–15', 'lateral': '10–15', 'reversefly': '10–15',
     'facepull': '10–15', 'biceps': '10–15', 'hammer': '10–15',
     'pushdown': '10–15', 'overhead': '10–15', 'deadbug': '6–8 / strana',
     'plank': '15–30 s', 'sideplank': '10–25 s / strana', 'birddog': '6–8 / strana',
@@ -49,6 +49,13 @@ PRESCRIPTIONS = {
 }
 
 EXERCISES.update({
+    'pullover': ('Pullover s jednoručkou v ľahu', 'Dumbbell Pullover · hrudník a široký sval chrbta',
+        ('Činka nad hrudníkom', 'Ruky za hlavou'),
+        'Rovná pevná lavička a jedna ľahká jednoručka.',
+        'Ľahni si pozdĺž lavičky, hlavu a chrbát nechaj na opierke a chodidlá na zemi. Činku chyť oboma rukami nad hrudníkom a mierne pokrč lakte.',
+        'S nádychom veď činku oblúkom za hlavu len do pohodlného rozsahu. Uhol v lakťoch nechaj takmer rovnaký. S výdychom vráť činku nad hrudník.',
+        'Nevynucuj hĺbku prehnutím krížov. Ak sa pohyb deje hlavne v lakťoch, uber záťaž a skráť rozsah.',
+        'Podobný oblúk pre chrbát má <a href="#straightpull">sťahovanie kladky vystretými rukami</a>.'),
     'goblet': ('Drep s jednoručkou pri hrudníku', 'Goblet Squat · predné stehná a zadok',
         ('Vzpriamený postoj', 'Spodná poloha drepu'),
         'Jedna ľahká jednoručka alebo kettlebell. Prvýkrát si môžeš dať za seba pevnú lavičku ako mierku hĺbky.',
