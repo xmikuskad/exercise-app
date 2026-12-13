@@ -134,6 +134,37 @@ DUMBBELLS = {'goblet', 'dbpress', 'incline', 'supportedrow', 'lateral', 'biceps'
 TOP_VIEW = {'pallof', 'facepull', 'pecdeck', 'cablefly'}
 
 
+# Side views share the original joint paths where only resistance changes.
+POSES.update(bandcurl=POSES['biceps'], bandpush=POSES['pushdown'], bandlateral=POSES['lateral'])
+for key, source in [('dblunge', 'reverselunge'), ('dbcalf', 'calfstanding'), ('bandsquat', 'bodyweightsquat')]:
+    frames = []
+    for pose in POSES[source]:
+        x, y = pose[1]
+        arms = ((x+17,y+20),(x+9,y-2)) if key == 'bandsquat' else ((x+4,y+24),(x+5,y+46))
+        frames.append((*pose[:3], *arms, *pose[5:]))
+    POSES[key] = frames
+POSES['dbbridge'] = POSES['bandbridge'] = (
+    ((43,134),(65,143),(119,144),(89,132),(118,135),(146,110),(159,152),(177,152)),
+    ((43,134),(65,143),(109,114),(84,123),(108,106),(146,91),(159,152),(177,152)))
+POSES['dbfloor'] = (
+    ((43,141),(66,149),(120,150),(86,151),(86,122),(147,114),(161,153),(179,153)),
+    ((43,141),(66,149),(120,150),(66,120),(66,91),(147,114),(161,153),(179,153)))
+POSES['bandcalf'] = (
+    ((51,78),(55,98),(57,149),(79,122),(96,117),(106,146),(156,151),(151,129)),
+    ((51,78),(55,98),(57,149),(79,122),(96,117),(106,146),(156,151),(174,141)))
+POSES['bandchest'] = (
+    ((93,32),(93,54),(93,99),(79,77),(105,64),(107,127),(121,155),(140,155)),
+    ((93,32),(93,54),(93,99),(121,60),(149,60),(107,127),(121,155),(140,155)))
+POSES['dbtriceps'] = (
+    ((101,43),(101,65),(101,105),(106,37),(78,45),(102,130),(100,155),(119,155)),
+    ((101,43),(101,65),(101,105),(106,37),(110,12),(102,130),(100,155),(119,155)))
+TOP_VIEW.update(('bandpallof','bandface'))
+FRONT.add('bandlateral')
+LEG.update(('dbcalf','dblunge','bandsquat','bandcalf','dbbridge','bandbridge'))
+FLOOR.update(('dbfloor','dbbridge','bandbridge','bandcalf'))
+DUMBBELLS.update(('dbcalf','dblunge','dbfloor','dbtriceps'))
+
+
 def render(key, frames):
     image = Image.new('RGB', (216 * len(frames), 180), '#ecf4f2')
     draw = ImageDraw.Draw(image)
@@ -167,12 +198,12 @@ def render(key, frames):
                 line((x-10,y-6),(x-10,y+6),width=5)
                 line((x+10,y-6),(x+10,y+6),width=5)
 
-        if key == 'pallof':
+        if key in {'pallof','bandpallof'}:
             # Overhead view. The torso faces right while the tower pulls from above.
             grip = (round(113 + 49 * phase),91)
             line((75,25),(111,25),width=9)
             dot((94,25),8,equipment)
-            line((94,27),grip,width=2)
+            line((94,27),grip,width=3,color='#bd5a23' if key == 'bandpallof' else equipment)
             line((70,61),(87,61),width=7,color=light)
             line((70,121),(87,121),width=7,color=light)
             line((93,69),(93,113),width=14,color=ink)
@@ -184,12 +215,12 @@ def render(key, frames):
             line((148,134),(155,139),(148,144),width=2,color=equipment)
             continue
 
-        if key == 'facepull':
+        if key in {'facepull','bandface'}:
             line((189,72),(189,110),width=8)
             dot((189,91),8,equipment)
             line((76,69),(76,113),width=14,color=ink)
             junction = (round(158 - 42 * phase),91)
-            line((189,91),junction,width=2,color=equipment)
+            line((189,91),junction,width=3,color='#bd5a23' if key == 'bandface' else equipment)
             for y, direction in ((69,-1),(113,1)):
                 elbow = (round(111-38*phase),round(y+direction*28*phase))
                 hand = (round(147-50*phase),round(91+direction*(12+14*phase)))
@@ -242,10 +273,23 @@ def render(key, frames):
             line((95,75),(121,94),(121,153),width=8)
         if key in FLOOR:
             line((20,157),(196,157),width=5)
-        if key == 'reverselunge':
+        if key in {'reverselunge','dblunge'}:
             line(hip, (round(114-20*phase),round(126+20*phase)),
                  (round(114-50*phase),round(152-5*phase)), (round(131-63*phase),154),
                  width=7,color=light)
+        band = '#bd5a23'
+        if key in {'bandcurl','bandsquat','bandlateral'}:
+            line(toe,hand,width=3,color=band)
+            if key == 'bandlateral':
+                line((216-toe[0],toe[1]),(216-hand[0],hand[1]),width=3,color=band)
+        if key == 'bandcalf':
+            line(hand,toe,width=3,color=band)
+        if key in {'bandpush','bandchest'}:
+            anchor = (166,21) if key == 'bandpush' else (28,60)
+            dot(anchor,6,equipment)
+            line(anchor,hand,width=3,color=band)
+            if key == 'bandchest':
+                line(hip,(80,126),(65,155),(82,155),width=7,color=light)
         if key == 'bandrow':
             line((168,140),hand,width=3,color=teal)
         if key == 'proney':
@@ -328,6 +372,11 @@ def render(key, frames):
         if key == 'sideplank':
             line((shoulder[0]+2,shoulder[1]-4),(102,shoulder[1]-3),
                  (hip[0],hip[1]-7),width=7,color=ink)
+        if key == 'dbbridge':
+            db(hand)
+        if key == 'bandbridge':
+            x,y = knee
+            line((x-14,y+3),(x-4,y+13),width=5,color=band)
         dot(head,10,ink)
         for joint in (shoulder,hip,elbow,knee):
             dot(joint,2,'#f5fffb')

@@ -8,6 +8,7 @@ const sideNames = {both:'obe strany', left:'ľavá', right:'pravá'};
 const weightFormat = new Intl.NumberFormat('sk-SK', {maximumFractionDigits:3});
 const weightHints = {
   per_dumbbell:'Zadaj váhu jednej jednoručky. Napríklad dve 8 kg činky zapíš ako 8 kg.',
+  band:'Pri gume porovnávaj opakovania s rovnakým odporom.',
   machine:'Zadaj číslo zo stupnice stroja. Pri stroji na kotúče zadaj súčet naložených kotúčov.',
   total_added:'Zadaj celkovú pridanú váhu. Pri vlastnej váhe bez záťaže môžeš nechať pole prázdne.',
   assistance:'Zadaj hodnotu dopomoci. Väčšia dopomoc zvyčajne zhyb uľahčí.',
@@ -271,7 +272,8 @@ function appendSetRow(running, values, raw = false) {
 }
 
 function displaySetRows(running, values, raw = false) {
-  const hasWeight = cards.get(running.exercise).dataset.equipment !== 'bodyweight' ||
+  const card = cards.get(running.exercise);
+  const hasWeight = (card.dataset.equipment !== 'bodyweight' && card.dataset.equipmentKind !== 'band') ||
     [...values, ...lastSets(running)].some(row => row.weight != null && row.weight !== '');
   setForm.classList.toggle('set-without-load', !hasWeight);
   setWeightHint.hidden = !hasWeight;

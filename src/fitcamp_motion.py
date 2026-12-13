@@ -29,6 +29,9 @@ ARCS = {
     'singlecalf': ((6,7),), 'cablecurl': ((4,3),), 'preacher': ((4,3),), 'singletricep': ((4,3),),
 }
 
+ARCS.update(bandcurl=ARCS['biceps'], bandpush=ARCS['pushdown'], bandlateral=ARCS['lateral'],
+            dbcalf=ARCS['calfstanding'], dbtriceps=((4,3),), bandcalf=((7,6),))
+
 PRACTICE_CAPTIONS = {
     'press': 'Sleduj, ako sa kolená pokrčia a takmer vystrú. Chodidlá zostávajú na plošine.',
     'sit': 'Sleduj mierny predklon pri vstávaní a pomalé dosadnutie.',

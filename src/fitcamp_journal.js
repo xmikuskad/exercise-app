@@ -224,6 +224,7 @@ backupInput.addEventListener('change', async () => {
 
 const normalize = text => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'');
 const equipmentSearchAliases = new Map([
+  ['band', 'guma gumy gumou odporova band'],
   ['cable', 'kladka kladky kladke kladkou kladkovy cable'],
 ]);
 const names = new Map(Array.from(cards, ([id, card]) => [id, normalize(

@@ -65,7 +65,18 @@ function updateAppWorkout() {
     else link.removeAttribute('aria-current');
   }
   startPanel.hidden = Boolean(activeWorkout);
-  document.getElementById('today-plan-name').textContent = selectedTodayPlan().name;
+  if (!activeWorkout) {
+    const plan = selectedTodayPlan();
+    const count = plan.items.length;
+    const label = count === 1 ? 'cvik' : count < 5 ? 'cviky' : 'cvikov';
+    document.getElementById('today-plan-name').textContent = plan.name + ' · ' + count + ' ' + label;
+    const preview = document.querySelector('#today-preview ol');
+    preview.replaceChildren(...plan.items.map(item => {
+      const row = document.createElement('li');
+      row.textContent = exerciseNames.get(item.exercise) + ' · ' + equipmentNames[cards.get(item.exercise).dataset.equipmentKind];
+      return row;
+    }));
+  }
   appSections[0].toggleAttribute('data-active', Boolean(activeWorkout));
   document.getElementById('free-workout-status').hidden = !activeWorkout || Boolean(activeWorkout.plan);
   resumeWorkout.hidden = !running || insideWorkout || screenId === 'teraz';

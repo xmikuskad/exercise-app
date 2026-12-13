@@ -1,0 +1,103 @@
+# Equipment variants use the same movement family for navigation and muscle roles.
+from typing import NamedTuple
+
+
+class Variant(NamedTuple):
+    base: str
+    name: str
+    english: str
+    video: str
+    reps: str
+    frames: tuple[str, str]
+    setup: str
+    movement: str
+    cue: str
+    correction: str
+
+
+VARIANTS = {
+    'bandsquat': Variant('bodyweightsquat', 'Drep s odporovou gumou', 'Resistance Band Squat', 'duP-UZsfOaQ', '8–12',
+        ('Guma pri ramenách', 'Drep s oporou celých chodidiel'),
+        'Stúp oboma chodidlami na stred dlhej gumy. Konce drž pri ramenách mimo krku.',
+        'S nádychom pokrč bedrá aj kolená. S výdychom zatlač chodidlami do zeme a postav sa.',
+        'Kolená smerujú za špičkami a päty ostávajú na zemi.',
+        'Ak ťa guma ťahá do predklonu, použi slabšiu a skráť drep.'),
+    'dblunge': Variant('reverselunge', 'Výpad vzad s jednoručkami', 'Dumbbell Reverse Lunge', 'jklUSipBe28', '6–10 / strana',
+        ('Činky pri bokoch', 'Zadné koleno nad zemou'),
+        'Postav sa na šírku bokov s ľahkou činkou v každej ruke. Nechaj voľné miesto za sebou.',
+        'S nádychom vykroč dozadu a pokrč obe kolená. S výdychom sa cez prednú nohu vráť do stoja. Vymeň strany.',
+        'Činky visia pokojne po stranách predného stehna.',
+        'Ak sa kýveš, odlož činky a vykroč o trochu širšie.'),
+    'dbbridge': Variant('bridge', 'Most s jednoručkou', 'Dumbbell Glute Bridge', 'aTaEY3UMzYY', '10–15',
+        ('Panva na podložke', 'Boky v línii s trupom'),
+        'Ľahni si na chrbát, pokrč kolená a opri chodidlá o zem. Jednu činku pridrž oboma rukami cez mäkkú podložku na panve.',
+        'S výdychom zdvihni panvu, krátko stiahni zadok a s nádychom sa pomaly vráť.',
+        'Pohyb končí v jednej línii ramien, bokov a kolien.',
+        'Ak sa prehýbaš v krížoch, zníž zdvih alebo činku odlož.'),
+    'bandbridge': Variant('bridge', 'Most s gumou nad kolenami', 'Banded Glute Bridge', '4oRkPYWV0B8', '10–15',
+        ('Pokrčené kolená', 'Zdvihnutá panva'),
+        'Navleč krátku slučku nad kolená. V ľahu na chrbte polož chodidlá na šírku bokov a mierne napni gumu.',
+        'S výdychom zdvihni panvu, udrž mierny tlak stehien von a s nádychom klesni späť.',
+        'Kolená drž nad chodidlami počas celého zdvihu.',
+        'Ak kolená padajú dovnútra alebo ich vytláčaš ďaleko von, zvoľ ľahšiu slučku.'),
+    'dbcalf': Variant('calfstanding', 'Výpony v stoji s jednoručkami', 'Standing Dumbbell Calf Raise', '8sT7Ne3Kzwc', '10–15',
+        ('Päty na zemi', 'Výpon na špičky'),
+        'Na rovnej podlahe drž dve ľahké jednoručky pri bokoch. Chodidlá nechaj rovnobežne.',
+        'S výdychom sa zdvihni na prednú časť chodidiel. Krátko zastav a s nádychom pomaly polož päty.',
+        'Obe päty stúpajú zvislo bez vybočenia členkov.',
+        'Ak strácaš rovnováhu, odlož činky a použi pevnú oporu.'),
+    'bandcalf': Variant('calfstanding', 'Výpon s gumou v sede', 'Seated Band Calf Raise', '4vSJ9DOfUy8', '12–20 / strana',
+        ('Špička k telu', 'Špička od tela'),
+        'Sadni si na podložku s vystretou nohou. Širokú gumu veď cez prednú časť podrážky mimo prstov. Konce drž pri bokoch.',
+        'S výdychom zatlač prednou časťou chodidla do gumy. S nádychom sa kontrolovane vráť. Vymeň nohy.',
+        'Päta zostáva na podložke a hýbe sa iba členok.',
+        'Pri skĺzavaní gumy prestaň a uprav jej polohu na obuvi.'),
+    'dbfloor': Variant('dbpress', 'Tlaky s jednoručkami na podlahe', 'Dumbbell Floor Press', 'Bx4QPVH-J1g', '8–12',
+        ('Nadlaktia na zemi', 'Činky nad hrudníkom'),
+        'Ľahni si na chrbát s pokrčenými kolenami. Opri nadlaktia o podložku šikmo od trupu, predlaktia zvislo.',
+        'S výdychom vytlač obe činky nahor. S nádychom klesaj, kým sa nadlaktia jemne dotknú podložky.',
+        'Zápästia zostávajú nad lakťami.',
+        'Ak lakte narážajú o zem, uber záťaž a spomaľ návrat.'),
+    'bandchest': Variant('chest', 'Tlak na hrudník s gumou v stoji', 'Standing Band Chest Press', 'JEsb5WNws_A', '10–15',
+        ('Ruky pri hrudníku', 'Tlak pred telo'),
+        'Upevni gumu za sebou vo výške hrudníka. Postav sa chrbtom ku kotve, s jednou nohou vpredu a koncami gumy pri hrudníku.',
+        'S výdychom zatlač oboma rukami vpred. S nádychom sa pomaly vráť, lakte nechaj mierne pod ramenami.',
+        'Hrudník a panva zostávajú nad sebou.',
+        'Ak musíš padať vpred, pristúp bližšie ku kotve.'),
+    'bandface': Variant('facepull', 'Príťah gumy k tvári', 'Band Face Pull', 'jIdTTbtUXGo', '12–15',
+        ('Ruky pred telom', 'Ruky vedľa tváre'),
+        'Použi pevnú kotvu vo výške očí. Pred napnutím over uchytenie mimo dráhy tváre. Uchop oba konce gumy.',
+        'S výdychom ťahaj ruky vedľa tváre a otváraj lakte do strán. S nádychom povoľuj ťah.',
+        'Krk ostáva uvoľnený a ramená ďaleko od uší.',
+        'Ak sa zakláňaš alebo nevieš kontrolovať návrat, zníž odpor.'),
+    'bandlateral': Variant('lateral', 'Upažovanie s gumou', 'Band Lateral Raise', 'ZRi2OeirkEk', '10–15',
+        ('Ruky pri bokoch', 'Upaženie'),
+        'Stúp na stred dlhej gumy. V každej ruke drž jeden koniec, lakte mierne pokrč.',
+        'S výdychom zdvihni ruky šikmo do strán najviac po úroveň ramien. S nádychom ich spusti.',
+        'Uhol lakťov sa pri zdvihu takmer nemení.',
+        'Ak dvíhaš ramená k ušiam, zmenši rozsah a použi slabšiu gumu.'),
+    'bandcurl': Variant('biceps', 'Bicepsový zdvih s gumou', 'Band Biceps Curl', '3g-1J2KkX_8', '10–15',
+        ('Ruky pri stehnách', 'Dlane pri ramenách'),
+        'Stúp na stred gumy a chyť oba konce dlaňami dopredu. Lakte nechaj pri bokoch.',
+        'S výdychom ohni lakte a priblíž dlane k ramenám. S nádychom pomaly vystri ruky.',
+        'Nadlaktia zostávajú pri trupe.',
+        'Keď sa zakláňaš, uber odpor a začni bez švihu.'),
+    'bandpush': Variant('pushdown', 'Tricepsové stláčanie gumy', 'Band Triceps Pushdown', 'DYagsWsVya0', '10–15',
+        ('Pokrčené lakte', 'Ruky pri stehnách'),
+        'Upevni gumu vysoko nad hlavou. Postav sa čelom ku kotve, uchop konce a pritiahni lakte k bokom.',
+        'S výdychom vystri lakte a zatlač ruky k stehnám. S nádychom nechaj predlaktia pomaly stúpať.',
+        'Hýbu sa predlaktia, ramená ostávajú pokojné.',
+        'Ak sa do gumy opieraš celým telom, použi slabší odpor.'),
+    'dbtriceps': Variant('overhead', 'Tricepsové vystieranie s jednoručkou nad hlavou', 'Overhead Dumbbell Triceps Extension', 'v1qDINLCb8Q', '10–15',
+        ('Činka za hlavou', 'Činka nad hlavou'),
+        'V stabilnom stoji drž jednu ľahkú jednoručku oboma rukami nad hlavou. Nadlaktia smerujú hore.',
+        'S nádychom pokrč lakte a spusti činku za hlavu do pohodlnej polohy. S výdychom vystri lakte.',
+        'Rebrá drž nad panvou a lakte smeruj dopredu.',
+        'Pri prehýbaní chrbta uber záťaž. Ak poloha nad hlavou prekáža, zvoľ stláčanie.'),
+    'bandpallof': Variant('pallof', 'Pallof tlak s gumou', 'Band Pallof Press', 'LA6Uc5yIV1c', '8–10 / strana',
+        ('Ruky pri hrudníku', 'Ruky pred telom'),
+        'Upevni gumu vo výške hrudníka. Postav sa bokom ku kotve a drž gumu oboma rukami pri hrudnej kosti.',
+        'S výdychom vytlač ruky rovno vpred a na chvíľu zastav. S nádychom sa vráť. Potom vymeň strany.',
+        'Panva aj hrudník mieria vpred proti bočnému ťahu.',
+        'Ak ťa otáča ku kotve, pristúp bližšie.'),
+}

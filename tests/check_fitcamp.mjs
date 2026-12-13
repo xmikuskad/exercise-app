@@ -140,7 +140,7 @@ try {
       sources: performance.getEntriesByType('resource').filter(r => !r.name.startsWith('data:')).length
     };
   })()`);
-  assert.deepEqual(rendered, {images:109, landscapeOverflow:false, missingTargets:0, sources:0});
+  assert.deepEqual(rendered, {images:137, landscapeOverflow:false, missingTargets:0, sources:0});
   assert.equal(await inspect(`[...document.querySelectorAll('.card')].every(card =>
     card.querySelector('.exercise-name .english-name[lang=en]').textContent.startsWith('(') &&
     card.querySelector('.exercise-name .english-name[lang=en]').textContent.endsWith(')') &&
@@ -209,9 +209,9 @@ try {
   await screenshot('fitcamp-checkpoints.png');
   assert.equal(await inspect(`[...document.querySelectorAll('video')].every(video =>
     !video.hasAttribute('src') && video.dataset.src.startsWith('data:video/mp4;base64,'))`), true);
-  assert.equal(await inspect(`document.querySelectorAll('.demo-source[href^="https://"]').length`), 55);
-  assert.equal(await inspect(`document.querySelectorAll('.card .priority').length`), 54);
-  assert.equal(await inspect(`document.querySelectorAll('.card .muscle-map img').length`), 54);
+  assert.equal(await inspect(`document.querySelectorAll('.demo-source[href^="https://"]').length`), 69);
+  assert.equal(await inspect(`document.querySelectorAll('.card .priority').length`), 68);
+  assert.equal(await inspect(`document.querySelectorAll('.card .muscle-map img').length`), 68);
   assert.equal(await inspect(`document.querySelector('#history-results').hidden`), true);
   assert.equal(await inspect(`document.querySelectorAll('.category').length`), 9);
   assert.equal(await inspect(`[...document.querySelectorAll('.category')].every(group => group.querySelector('.base'))`), true);
@@ -270,7 +270,9 @@ try {
     }
     return results;
   })()`);
-  assert.equal(clipTest.length, 55);
+  assert.equal(clipTest.length, 69);
+  assert.equal(await inspect(`[...document.querySelectorAll('.category')].every(group =>
+    group.querySelector('.card[data-equipment-kind=band]'))`), true);
   assert.deepEqual(clipTest.filter(clip => !clip.ok), []);
   await inspect(`document.querySelector('#press video').play()`);
   await waitFor(`document.querySelector('#press video').currentTime > ${demoPosition + 0.2}`, 'Exercise demo did not resume');
@@ -324,7 +326,7 @@ try {
 
   await inspect(`const testSearch = document.querySelector('#exercise-search');
     testSearch.value = 'lytka'; testSearch.dispatchEvent(new Event('input'));`);
-  assert.equal(await inspect(`document.querySelectorAll('.card:not([hidden])').length`), 4);
+  assert.equal(await inspect(`document.querySelectorAll('.card:not([hidden])').length`), 6);
   for (const term of ['kladka', 'kladky', 'kladke', 'kladkou', 'cable']) {
     await inspect(`testSearch.value = ${JSON.stringify(term)}; testSearch.dispatchEvent(new Event('input'))`);
     assert.equal(await inspect(`document.querySelectorAll('.card:not([hidden])').length`), 11, term + ' should find every cable exercise');
@@ -333,7 +335,7 @@ try {
   await inspect(`testSearch.value = 'shoulder press'; testSearch.dispatchEvent(new Event('input'))`);
   assert.equal(await inspect(`document.querySelectorAll('.card:not([hidden])').length`), 2);
   await inspect(`testSearch.value = 'lytka'; testSearch.dispatchEvent(new Event('input'))`);
-  assert.equal(await inspect(`document.querySelectorAll('.card:not([hidden])').length`), 4);
+  assert.equal(await inspect(`document.querySelectorAll('.card:not([hidden])').length`), 6);
   await inspect(`testSearch.value = 'qzvexample'; testSearch.dispatchEvent(new Event('input'))`);
   assert.equal(await inspect(`document.querySelectorAll('.card:not([hidden])').length`), 0);
   assert.equal(await inspect(`!document.querySelector('#empty-search').hidden`), true);
@@ -349,7 +351,7 @@ try {
   await inspect(`document.querySelector('#recent-items a').click()`);
   assert.equal(await inspect(`document.querySelector('#exercise-search').value`), 'príťah s kolenom na lavičke',
     'Opening a detail from History changed the filter in Catalog');
-  assert.equal(await inspect(`document.querySelectorAll('.card').length`), 54);
+  assert.equal(await inspect(`document.querySelectorAll('.card').length`), 68);
 
   const pressButton = (id, button) =>
     inspect(`document.querySelector('#${id} .${button}').click()`);
@@ -362,6 +364,8 @@ try {
     assert.equal(await alertOpen(), false, id + ' warned too early');
     assert.equal(await activeExercise(), id);
     await inspect(`document.querySelector('#finish-running').click()`);
+    assert.equal(await activeExercise(), id);
+    await inspect(`document.querySelector('#credit-empty').click()`);
     assert.equal(await activeExercise(), null);
   };
   const enterSet = (row, amount, weight = '', side = 'both') => inspect(`
@@ -382,6 +386,9 @@ try {
   assert.equal(await inspect(`!activeWorkout.plan && !document.querySelector('#live-map-dock').hidden`), true);
   await inspect(`document.querySelector('#workout-pick').value = 'chest'; document.querySelector('#start-picked').click()`);
   await pressButton('row', 'start-exercise');
+  assert.equal(await activeExercise(), 'row');
+  assert.equal(await countBlocks(), 0);
+  await pressButton('chest', 'start-exercise');
   assert.equal(await activeExercise(), 'chest');
   assert.equal(await inspect(`document.querySelector('#coverage-status').textContent.includes('0 priamo')`), true);
   assert.equal(await inspect(`!document.querySelector('#coverage-preview-key').hidden`), true);
@@ -673,11 +680,11 @@ try {
   await inspect(`location.hash = '#planovac'; document.querySelector('#new-plan-draft').click();
     const group = document.querySelector('#plan-group'); group.value = 'quads'; group.dispatchEvent(new Event('change'))`);
   assert.equal(await inspect(`document.querySelector('#plan-picks-count').textContent`),
-    'Zobrazených 8 z 9 cvikov dostupných na pridanie.');
+    'Zobrazených 8 z 11 cvikov dostupných na pridanie.');
   assert.equal(await inspect(`document.querySelector('#plan-picks-more').hidden &&
     !document.querySelector('#plan-picks a[href="#extension"]')`), false);
   await clickUI('#plan-picks-more');
-  await waitFor(`document.querySelectorAll('#plan-picks li').length === 9 &&
+  await waitFor(`document.querySelectorAll('#plan-picks li').length === 11 &&
     document.querySelector('#plan-picks-more').hidden`, 'Show more did not reveal every exercise in the group: ' +
       await inspect(`JSON.stringify({count:document.querySelector('#plan-picks-count').textContent,
         rows:document.querySelectorAll('#plan-picks li').length,
@@ -691,7 +698,7 @@ try {
   await inspect(`document.querySelector('#plan-picks a[href="#extension"]').closest('li').querySelector('button').click()`);
   assert.equal(await inspect(`draft.items.filter(item => item.exercise === 'extension').length === 1 &&
     !document.querySelector('#plan-picks a[href="#extension"]') &&
-    document.querySelector('#plan-picks-count').textContent === '8 cvikov dostupných na pridanie.'`), true);
+    document.querySelector('#plan-picks-count').textContent === '10 cvikov dostupných na pridanie.'`), true);
   assert.equal(await inspect(`addExerciseToDraft('extension') === null &&
     draft.items.filter(item => item.exercise === 'extension').length === 1`), true);
 
@@ -718,7 +725,8 @@ try {
   assert.equal(await inspect(`document.querySelector('#plan-items [data-exercise="dbshoulder"] .plan-item-exercise-link').getBoundingClientRect().height >= 44`), true);
   assert.equal(await inspect('document.documentElement.scrollWidth <= innerWidth'), true);
   await clickUI('#plan-items [data-exercise="dbshoulder"] .plan-item-exercise-link');
-  await waitFor(`location.hash === '#dbshoulder'`, 'Planned exercise header did not open the exercise');
+  await waitFor(`location.hash === '#dbshoulder' && document.querySelector('#dbshoulder').classList.contains('view-exercise') &&
+    document.querySelector('#detail-back').hash === '#plan-editor-title'`, 'Planned exercise header did not open the exercise');
   await clickUI('#detail-back');
   await waitFor(`location.hash === '#plan-editor-title' &&
     document.activeElement.matches('#plan-items [data-exercise="dbshoulder"] .plan-item-exercise-link')`,
@@ -1104,7 +1112,7 @@ try {
     return [row.querySelector('small').textContent, row.querySelector('a')?.hash ?? null];
   })`), [
     ['Zakreslené na postave · Priame cviky · 1', '#hipadduction'],
-    ['Schématická oblasť · Priame cviky · 5', '#row'],
+    ['Schématická oblasť · Priame cviky · 6', '#row'],
     ['Iba v zozname · Priame cviky · 1', '#hammer'],
     ['Zakreslené na postave · Priame cviky · 1', '#hammer'],
     ['Zakreslené na postave · V katalógu iba pomocne', null],

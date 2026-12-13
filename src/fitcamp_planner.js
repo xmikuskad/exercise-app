@@ -100,6 +100,7 @@ function planIdentity() {
 
 function completePlanDraft(asCopy = false) {
   if (!draft.items.length) {
+    document.getElementById('plan-add').open = true;
     markSetField(planSearch, 'Pridaj aspoň jeden cvik.');
     return null;
   }
@@ -126,6 +127,8 @@ function plannedDose(item) {
 function openDraft(plan) {
   draft = decodePlan(plan, true);
   planPicksLimit = 8;
+  document.getElementById('plan-add').open = !draft.items.length;
+  document.getElementById('plan-status-top').textContent = '';
   planName.value = draft.name;
   planSearch.value = '';
   planGroup.value = '';
@@ -447,7 +450,7 @@ function renderPlanner() {
 function nextPlanItem(workout) {
   if (!workout?.plan) return null;
   const done = new Set(workout.exercises.map(block => block.exercise));
-  return workout.plan.items.find(item => !done.has(item.exercise)) ?? null;
+  return workout.plan.items.find(item => !done.has(item.exercise) && !workout.deferred?.includes(item.exercise)) ?? null;
 }
 
 function startNextPlanExercise() {
@@ -467,8 +470,9 @@ function renderPlanExecution(workout) {
   const plannedSetDose = document.getElementById('planned-set-dose');
   const running = workout?.running;
   const current = workout?.plan?.items.find(item => item.exercise === running?.exercise);
-  document.getElementById('swap-current-exercise').hidden = !current || workout.exercises.some(block => block.exercise === current.exercise);
-  plannedSetDose.hidden = !current;
+  document.getElementById('swap-current-exercise').hidden = !running;
+  plannedSetDose.hidden = !running;
+  plannedSetDose.textContent = workout?.plan ? 'Mimo poradia' : 'Voľný tréning';
   if (current) {
     const position = workout.plan.items.indexOf(current) + 1;
     plannedSetDose.textContent = 'Cvik ' + position + ' z ' + workout.plan.items.length + ' · ' + plannedDose(current);
@@ -478,18 +482,26 @@ function renderPlanExecution(workout) {
   const completed = workout.plan.items.filter(item => done.has(item.exercise)).length;
   document.getElementById('plan-execution-name').textContent = workout.plan.name;
   document.getElementById('plan-execution-status').textContent =
-    'Hotovo ' + completed + ' z ' + workout.plan.items.length + (next ? '' : ' · plán odcvičený');
+    'Hotovo ' + completed + ' z ' + workout.plan.items.length + (completed === workout.plan.items.length ? ' · plán odcvičený' :
+      !next && !running ? ' · vyber odložený cvik alebo ukonči tréning' : '');
   document.getElementById('start-next-plan').hidden = !next || Boolean(running);
   list.replaceChildren();
-  for (const item of workout.plan.items) {
+  const deferred = new Set(workout.deferred);
+  const ordered = [...workout.plan.items].sort((a,b) =>
+    Number(deferred.has(a.exercise)) - Number(deferred.has(b.exercise)));
+  for (const item of ordered) {
     const row = document.createElement('li');
     row.dataset.exercise = item.exercise;
     const meta = document.createElement('div');
     const dose = document.createElement('small');
-    dose.textContent = plannedDose(item);
+    const sets = workout.exercises.filter(block => block.exercise === item.exercise).flatMap(block => block.sets);
+    dose.textContent = !done.has(item.exercise) ? plannedDose(item) : sets.length ?
+      'Zapísané série ' + sets.length + ' z ' + item.sets + ' · ' + sets.map(set => formatSet(set, item.exercise)).join(' · ')
+      : 'Odcvičené bez sérií';
     const isRunning = item.exercise === running?.exercise;
     meta.append(isRunning ? exerciseNames.get(item.exercise) : exerciseLink(item.exercise), dose);
-    const state = done.has(item.exercise) ? 'Hotovo' : isRunning ? 'Prebieha' : 'Čaká';
+    const state = isRunning ? 'Prebieha' : done.has(item.exercise) ? 'Hotovo' :
+      deferred.has(item.exercise) ? 'Odložené' : 'Čaká';
     const status = document.createElement('small');
     status.textContent = state;
     meta.append(status);
@@ -529,6 +541,9 @@ document.getElementById('start-today-plan').addEventListener('click', () => {
   startPlanWorkout(plan.id ? plan : {...plan, id:planIdentity(), updatedAt:Date.now()}, true);
 });
 
+document.getElementById('plan-editor').addEventListener('input', () => {
+  document.getElementById('plan-status-top').textContent = '';
+});
 planName.addEventListener('input', () => {
   if (planName.hasAttribute('aria-invalid')) markSetField(planName, '');
   draft.name = planName.value;
@@ -563,6 +578,12 @@ document.getElementById('load-saved-plan').addEventListener('click', event => {
 document.getElementById('new-plan-draft').addEventListener('click', event => {
   openDraft(emptyPlan());
   showPlanEditor(event.currentTarget);
+});
+document.getElementById('save-plan-top').addEventListener('click', () => {
+  planStatus.textContent = '';
+  saveDraft(false);
+  document.getElementById('plan-status-top').textContent = planStatus.textContent;
+  planStatus.textContent = '';
 });
 document.getElementById('save-plan').addEventListener('click', () => saveDraft(false));
 document.getElementById('duplicate-plan').addEventListener('click', () => saveDraft(true));

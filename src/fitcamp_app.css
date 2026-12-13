@@ -8,7 +8,7 @@ main h2{font-size:clamp(1.35rem,4.5vw,1.85rem)}
 .list-group{border-top:1px solid var(--line);padding-top:1rem;margin-top:1rem}
 #history-workouts{margin-bottom:1.2rem}
 #teraz:has(#finished-workout-link:not([hidden])) #workout-start-panel{margin-top:1rem}
-#finished-workout-link{padding-inline:0;text-decoration:underline}
+#finished-workout-link{display:flex;justify-content:center;background:var(--teal);color:white;min-height:48px}
 .plan-editor{margin-top:0}
 .plan-workout{background:transparent;border-radius:0;padding:1rem 0 0;border-top:1px solid var(--line)}
 .app-header{position:sticky;top:0;z-index:3;padding:0;background:var(--paper);color:var(--ink);border-bottom:1px solid var(--line)}
@@ -27,9 +27,19 @@ main h2{font-size:clamp(1.35rem,4.5vw,1.85rem)}
 .app-nav a[aria-current=page]{background:var(--wash);color:var(--dark)}
 .keyboard-open .app-nav{display:none}
 .keyboard-open{scroll-padding-bottom:1rem}
-.start-feature{background:var(--wash);border-radius:.85rem;padding:clamp(1rem,4vw,1.55rem);margin-bottom:.7rem}
-.start-feature h2{margin-bottom:.35rem}
-.start-feature button{min-height:48px}
+.start-feature{margin:0 0 1rem}
+.start-feature h2{margin-bottom:.75rem}
+.start-feature button{display:grid;grid-template-columns:1fr auto;width:100%;text-align:left;padding:.8rem 1rem;gap:.12rem .75rem;background:var(--teal);color:white;border-color:transparent}
+.start-feature button+button{margin-top:.5rem}
+.start-feature strong{font-size:1.13rem;line-height:1.35}
+.start-feature span{font-size:.94rem;font-weight:450;color:#eef5e9}
+.start-feature button::after,.history-workout::after{content:"";border:solid currentColor;border-width:2px 2px 0 0;width:.48rem;height:.48rem;transform:rotate(45deg);align-self:center;grid-column:2;grid-row:1/3}
+#today-preview{border-bottom:1px solid var(--line)}
+#today-preview summary,#plan-add summary,#pick-filters summary{font-weight:680;color:var(--teal)}
+#today-preview li{margin-bottom:.55rem}
+#today-preview ol{padding-left:1.35rem}
+#teraz:has(#finished-workout-link:not([hidden])) .start-feature button{color:var(--ink);background:var(--wash)}
+#teraz:has(#finished-workout-link:not([hidden])) .start-feature span{color:var(--muted)}
 .action-link{display:inline-flex;align-items:center;min-height:46px;border-radius:.5rem;padding:.5rem .9rem;text-decoration:none;font-weight:750}
 .start-links{margin:0 0 .85rem}
 .start-links>a,.start-links>button{display:flex;width:100%;align-items:center;gap:.5rem;min-height:48px;text-align:left;padding:.45rem 0;border:0;border-radius:0;border-bottom:1px solid var(--line);background:transparent;color:var(--teal);font-weight:680}
@@ -37,7 +47,7 @@ main h2{font-size:clamp(1.35rem,4.5vw,1.85rem)}
 .workout-panel{margin-top:.75rem;padding:0;border:0;border-radius:0;background:transparent}
 .app-ready #teraz:not([data-active]) .workout-panel{display:none}
 .workout-panel #free-workout-status{font-weight:750}
-#workout-active a{display:inline-flex;align-items:center;min-height:44px;font-weight:750}
+#workout-active a{display:flex;justify-content:center;min-height:48px;font-weight:700}
 #workout-active p{display:flex;justify-content:space-between;gap:.5rem;margin:0 0 .35rem}
 #workout-active + .workout-controls{margin-top:.65rem}
 .plan-workout:not([hidden]) ~ .workout-picker{margin-top:.8rem}
@@ -89,7 +99,103 @@ main h2{font-size:clamp(1.35rem,4.5vw,1.85rem)}
 .workout-running #finish-running{width:100%}
 .workout-running .set-log-actions{align-items:center;gap:.3rem .8rem}
 .workout-running .set-log-actions .text-button{flex:0 0 auto;padding:.4rem 0;border:0;background:transparent;text-decoration:underline}
-#finish-workout-dialog{background:var(--paper);border-color:var(--line)}
+dialog:not(#overlap-warning){background:var(--paper);border-color:var(--line)}
+dialog .danger{color:#872a1b;background:#fff5ee;border-color:#bf897f}
+.exercise-context,#previous-block{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.exercise-context button,#previous-block button{flex:none;padding-inline:0}
+#previous-block{font-size:.9rem;color:var(--teal);border-bottom:1px solid var(--line)}
+.workout-running .set-log-actions{justify-content:space-between}
+.workout-running .tools{margin-top:.25rem}
+.workout-running .set-hint:empty{margin:0}
+#workout-picker{grid-template-columns:minmax(0,1fr);gap:.5rem}
+#pick-filters[open]{margin-bottom:0}
+#pick-filters summary{font-size:.95rem}
+#pick-filters label:last-child{margin-bottom:0}
+#free-workout-status{margin-bottom:.25rem}
+#workout-picker .field select,#swap-filters select,#record-set input{font-size:1rem}
+#pick-filters label,#swap-filters label{margin-bottom:.5rem}
+#repeat-exercise{text-align:left;padding-inline:0}
+.workout-controls{margin-top:1rem}
+#plan-add{margin:1rem 0;border-block:1px solid var(--line)}
+#plan-add[open]{padding-bottom:1rem}
+.plan-editor .plan-item-exercise-link{display:flex;align-items:flex-start;padding-inline:0}
+.plan-item-tools button{min-width:44px}
+.plan-items li{border-radius:0;background:transparent;padding:.65rem 0;margin:0;border-top:1px solid var(--line)}
+.plan-item-buttons button:last-child{margin-left:auto}
+.coverage-parts a{min-height:44px;flex-direction:column;justify-content:center;align-items:start;line-height:1.25}
+.coverage-parts a::after{content:attr(data-role);font-size:.76rem;font-weight:650}
+.history-shortcuts button[aria-pressed=true]{color:var(--ink);background:var(--wash);border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}
+.history-workout small{margin-left:auto;text-align:right}
+.history-workout::after{flex:none;margin-right:.35rem}
+@media(max-width:360px){
+  .history-workout{display:grid;grid-template-columns:1fr auto;gap:.15rem;padding:.45rem 0}
+  .history-workout small{grid-column:1;margin:0;text-align:left}
+}
+@media(min-width:720px){
+  .exercise-view .workout-running,.exercise-view .exercise-commands,#workout-active,#workout-picker,.start-feature,#today-preview,.start-links{max-width:35rem}
+  .exercise-guide dl,.exercise-guide p{max-width:70ch}
+}
+@media(max-height:620px){
+  main:has(.view-exercise[data-running]){padding-top:.5rem}
+  .exercise-view [data-running] .exercise-detail-title{font-size:1.45rem;margin-bottom:.3rem}
+  .exercise-view [data-running] .exercise-detail-title .english-name{display:inline;font-size:.95rem}
+  .exercise-view [data-running] .active-exercise-cue{font-size:.92rem;line-height:1.32;margin-bottom:.3rem}
+  .exercise-view .set-sheet-head{margin-top:0}
+  .exercise-view .workout-running{padding:0}
+  .exercise-view .workout-running .tools{margin-top:0}
+  .exercise-view .workout-running .set-hint{line-height:1.3}
+  .exercise-view .exercise-context button{padding-block:.25rem}
+  #teraz[data-active] h1{margin-bottom:.5rem}
+  #workout-picker .field{line-height:1.35}
+  #pick-filters summary{padding-block:.55rem}
+  .exercise-view .set-sheet-group{margin:.18rem 0}
+  .exercise-view .set-hint{margin:.15rem 0}
+}
+::selection{background:#d4e5be;color:var(--ink)}
+html{accent-color:var(--teal);caret-color:var(--teal);scrollbar-color:#798975 var(--paper)}
+input::placeholder{color:var(--muted);opacity:1}
+button:disabled{background:var(--paper);color:var(--muted);border-color:var(--line);cursor:default}
+button:not(:disabled):active{filter:brightness(.91)}
+@media(hover:hover){button:not(:disabled):hover{filter:brightness(.95)}}
+summary{cursor:pointer;min-height:44px;padding-block:.6rem}
+.exercise-checks>summary{min-height:44px}
+button.save,#start-picked,#workout-active a,.exercise-commands .start-exercise{width:100%;min-height:48px;font-size:1rem;font-weight:700}
+.tools button.save{width:auto}
+.workout-running .tools #finish-running,.workout-controls #finish-workout.save{width:100%}
+h1,.app-bar .wordmark{letter-spacing:-.035em}
+#substitution-status{margin:.65rem 0 0}
+#substitution-status:empty{display:none}
+#workout-picker:has(#pick-filters[open]){gap:.4rem}
+#finish-workout:not(.save){background:transparent;border-color:var(--muted)}
+#plan-editor .tools:has(#save-plan-top){align-items:center}
+#plan-status-top:empty{display:none}
+#plan-status-top{margin:.5rem 0}
+#start-plan-preset,#start-saved-plan:enabled{background:var(--wash);border-color:var(--teal);color:var(--teal)}
+#planovac .plan-library .tools{align-items:stretch}
+#swap-filters label,#substitution-equipment label{display:grid;gap:.2rem}
+#swap-filters label{margin-bottom:.55rem}
+#plan-add summary,#pick-filters summary,#today-preview summary{line-height:1.45}
+#previous-block span{line-height:1.35}
+#workout-picker .field select{display:block;margin-top:.2rem}
+#workout-picker .field{min-width:0}
+#workout-picker .field select{line-height:1.35}
+#workout-picker select:focus-visible,#workout-picker input:focus-visible{outline-offset:1px}
+#plan-add .plan-filter{margin-top:.5rem}
+#workout-active a,.exercise-commands>.start-exercise{border-radius:.5rem}
+#switch-exercise form{margin:0}
+.exercise-view .exercise-jumps{margin:.25rem 0}
+.exercise-view .exercise-options-slot{margin:0}
+.exercise-view .exercise-options-menu summary{font-weight:650}
+.exercise-view .exercise-guide{margin-top:.35rem}
+.exercise-context .planned-dose{line-height:1.35}
+#exercise-substitutions .exercise-options:empty{margin:0}
+@media(min-width:720px){
+  #finished-workout-link,.exercise-view .active-exercise-cue{max-width:35rem}
+}
+@media(max-width:360px){
+  #edit-block{padding:.65rem}
+  .history-set-edit-row{gap:.3rem;grid-template-columns:3rem minmax(0,1.2fr) minmax(0,1fr)}
+}
 .finish-workout-options{display:grid;gap:.45rem}
 .set-sheet input[aria-invalid=true]{border-color:#a13d2d}
 .history-workout{display:flex;align-items:center;justify-content:space-between;gap:.6rem;width:100%;min-height:48px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;text-align:left}

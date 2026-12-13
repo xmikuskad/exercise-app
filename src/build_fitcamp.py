@@ -7,7 +7,7 @@ from pathlib import Path
 from re import DOTALL, search, sub
 
 from fitcamp_art import diagram as original_diagram
-from fitcamp_catalog import EXERCISES, GROUPS, PRESCRIPTIONS, PRIORITY
+from fitcamp_catalog import VARIANTS, EXERCISES, GROUPS, PRESCRIPTIONS, PRIORITY
 from fitcamp_catalog_art import POSES, TOP_VIEW, diagram as catalog_diagram, render as render_catalog
 from fitcamp_motion import KNEELING_PLANK_END, KNEELING_PLANK_START, PRACTICE_CAPTIONS, shoulder_roll_pose, video_data
 from fitcamp_muscles import MUSCLES, ROLES
@@ -37,9 +37,19 @@ SLOVAK_NAMES = {
     'birddog': 'Striedavé vystieranie na štyroch',
     'pallof': 'Tlak proti otáčaniu na kladke',
 }
+for key, variant in VARIANTS.items():
+    ROLES[key] = ROLES[variant.base]
+    check = ('Skontroluj gumu aj jej uchytenie. Poškodenú gumu nepoužívaj.'
+             if key.startswith('band') else 'Najprv si over pohyb bez záťaže.')
+    TECHNIQUE[key] = (check, variant.cue, variant.correction)
+    PRACTICE_CAPTIONS[key] = variant.cue
+    DEMOS[key] = ('https://www.youtube.com/watch?v=' + variant.video, 'YouTube')
+ROLES['bandbridge'] = ('gmax', 'ham add trans gmed')
+
 PRIORITIES = {key: (priority, title) for priority, title, catalog in PRIORITY for key in catalog}
 DUMBBELL_LOAD = {'goblet', 'dbpress', 'incline', 'dbrow', 'supportedrow', 'lateral', 'biceps', 'hammer',
                  'dbshoulder', 'preacher', 'pullover'}
+DUMBBELL_LOAD.update(key for key in VARIANTS if key.startswith('db'))
 BODYWEIGHT = {
     'sit', 'push', 'bridge', 'split', 'calfstanding', 'singlecalf', 'deadbug',
     'plank', 'sideplank', 'birddog', 'reversecrunch', 'bodyweightsquat', 'reverselunge',
@@ -55,7 +65,7 @@ EQUIPMENT_TYPES = {
     'floor': BODYWEIGHT - SUPPORT,
     'support': SUPPORT,
     'dumbbells': DUMBBELL_LOAD,
-    'band': {'bandrow'},
+    'band': {'bandrow'} | {key for key in VARIANTS if key.startswith('band')},
     'cable': CABLE,
     'machine': (MACHINE_LOAD - CABLE) | {'assistpull'},
 }
@@ -145,7 +155,7 @@ def exercise_card(key, exercise):
     set_unit = 'seconds' if key in {'plank', 'sideplank'} else 'reps'
     per_side = 'yes' if ' / strana' in reps else 'no'
     load_basis = (
-        'per_dumbbell' if key in DUMBBELL_LOAD else 'machine' if key in MACHINE_LOAD
+        'band' if key in EQUIPMENT_TYPES['band'] else 'per_dumbbell' if key in DUMBBELL_LOAD else 'machine' if key in MACHINE_LOAD
         else 'assistance' if key == 'assistpull' else 'per_stack' if key == 'cablefly' else 'total_added'
     )
     priority, priority_title = PRIORITIES[key]
@@ -170,7 +180,7 @@ def exercise_card(key, exercise):
           </div>
         </div>
         <div class="exercise-jumps">
-          <a class="exercise-technique-link" href="#{key}-technique">Technika</a>
+          <a class="exercise-technique-link" href="#{key}-technique">Ako na tento cvik</a>
         </div>
         <div class="exercise-options-slot" hidden>
           <details class="exercise-options-menu">

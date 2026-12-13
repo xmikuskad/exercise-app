@@ -60,6 +60,7 @@ export async function checkWorkoutFinishFlow({inspect, clickUI, waitFor, reload,
   await clickUI('#start-free-workout');
   await startFromToday('chest');
   await clickUI('#finish-running');
+  await clickUI('#credit-empty');
   await startFromToday('row');
   await enter('12', '30');
   await navigate('#teraz');
@@ -87,5 +88,50 @@ export async function checkWorkoutFinishFlow({inspect, clickUI, waitFor, reload,
   await reload();
   await waitFor(`document.body?.classList.contains('app-ready') && workoutHistory.length === 3`, 'Archived workouts did not survive reload');
   assert.equal(await inspect(`activeWorkout`), null);
+
+  await navigate('#teraz');
+  await clickUI('#start-today-plan');
+  await waitFor("location.hash === '#press'", 'First exercise missing');
+  await clickUI('#finish-running');
+  assert.equal(await inspect("document.querySelector('#empty-exercise').open && !activeWorkout.exercises.length"), true);
+  await clickUI('#skip-empty');
+  await waitFor("location.hash === '#chest' && activeWorkout.running.exercise === 'chest'", 'Did not defer the first exercise');
+  await reload();
+  await waitFor("document.body?.classList.contains('app-ready') && activeWorkout?.deferred?.includes('press')", 'Deferred state lost');
+  assert.equal(await inspect("activeWorkout.exercises.length"), 0);
+  await enter('9', '30');
+  await clickUI('#finish-running');
+  await waitFor("location.hash === '#row'", 'Deferred exercise restarted automatically');
+  await clickUI('#previous-block button');
+  await inspect("document.querySelector('#edit-block .history-set-amount').value = '10'");
+  await clickUI('#edit-block .save');
+  assert.equal(await inspect("activeWorkout.exercises[0].sets[0].amount"), 10);
+  await navigate('#teraz');
+  assert.equal(await inspect("document.querySelector('#plan-execution-list li:last-child').dataset.exercise"), 'press');
+  await finish('#finish-workout', 'discard');
+  await waitFor('!activeWorkout', 'Plan did not finish');
+  assert.deepEqual(await inspect('workoutHistory[0].exercises.map(block => block.exercise)'), ['chest']);
+
+  await clickUI('#start-free-workout');
+  await startFromToday('press');
+  await clickUI('#swap-current-exercise');
+  await inspect("swapScope.value = 'all'; swapScope.dispatchEvent(new Event('change'))");
+  await clickUI('#substitution-choices button[data-exercise=chest]');
+  await waitFor("location.hash === '#chest' && activeWorkout.running.exercise === 'chest'", 'Free replacement failed');
+  assert.equal(await inspect('activeWorkout.exercises.length'), 0);
+  await enter('8', '25');
+  await navigate('#row');
+  await clickUI('#row .start-exercise');
+  await clickUI('#return-to-sets');
+  await waitFor("location.hash === '#chest-log'", 'Return to draft failed');
+  assert.equal(await inspect("document.querySelector('.set-row-weight').value"), '25');
+  await navigate('#row');
+  await clickUI('#row .start-exercise');
+  await clickUI('#switch-exercise .save');
+  await waitFor("activeWorkout.running?.exercise === 'row'", 'Switch did not save the previous exercise');
+  assert.deepEqual(await inspect("activeWorkout.exercises.map(block => block.exercise)"), ['chest']);
+  await navigate('#teraz');
+  await finish('#finish-workout', 'discard');
+  await waitFor('!activeWorkout', 'Free workout did not finish');
   await assertCleanPage();
 }

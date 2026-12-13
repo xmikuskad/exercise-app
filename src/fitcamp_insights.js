@@ -9,15 +9,15 @@ let savedHistoryTemplate = null;
 let historyEditWorkoutId = null;
 let historyEditNotice = null;
 
-function renderHistorySetEditor(workout) {
+function renderHistorySetEditor(workout, live = false) {
   const form = document.createElement('form');
-  form.id = 'history-set-edit-form';
+  form.id = live ? 'live-set-edit-form' : 'history-set-edit-form';
   form.noValidate = true;
   for (const block of workout.exercises) {
     const group = document.createElement('fieldset');
     group.className = 'history-edit-exercise';
     const title = document.createElement('legend');
-    title.append(exerciseLink(block.exercise));
+    title.append(live ? exerciseNames.get(block.exercise) : exerciseLink(block.exercise));
     group.append(title);
     if (!block.sets.length) {
       const empty = document.createElement('p');
@@ -39,16 +39,17 @@ function renderHistorySetEditor(workout) {
       amount.inputMode = 'numeric';
       amount.autocomplete = 'off';
       amount.value = set.amount;
-      attachSetFieldError(amount, amountLabel, 'history-amount-error-' + form.children.length + '-' + index);
+      attachSetFieldError(amount, amountLabel, form.id + '-amount-error-' + form.children.length + '-' + index);
       const weightLabel = document.createElement('label');
       weightLabel.className = 'field';
+      weightLabel.hidden = cards.get(block.exercise).dataset.equipmentKind === 'band' && set.weight == null;
       weightLabel.textContent = 'Váha (kg)';
       const weight = document.createElement('input');
       weight.className = 'history-set-weight';
       weight.inputMode = 'decimal';
       weight.autocomplete = 'off';
       weight.value = set.weight === null ? '' : String(set.weight).replace('.', ',');
-      attachSetFieldError(weight, weightLabel, 'history-weight-error-' + form.children.length + '-' + index);
+      attachSetFieldError(weight, weightLabel, form.id + '-weight-error-' + form.children.length + '-' + index);
       row.append(number, amountLabel, weightLabel);
       if (cards.get(block.exercise).dataset.perSide === 'yes') {
         const sideLabel = document.createElement('label');
@@ -66,7 +67,7 @@ function renderHistorySetEditor(workout) {
     form.append(group);
   }
   const status = document.createElement('p');
-  status.id = 'history-set-edit-status';
+  status.id = live ? 'live-edit-status' : 'history-set-edit-status';
   status.className = 'subtle';
   status.setAttribute('role', 'status');
   const actions = document.createElement('div');
@@ -75,6 +76,7 @@ function renderHistorySetEditor(workout) {
   cancel.type = 'button';
   cancel.textContent = 'Zrušiť';
   cancel.addEventListener('click', () => {
+    if (live) return document.getElementById('edit-block').close();
     historyEditWorkoutId = null;
     historyEditNotice = '';
     renderHistoryWorkoutDetail();
@@ -88,7 +90,7 @@ function renderHistorySetEditor(workout) {
   form.append(status, actions);
   form.addEventListener('submit', event => {
     event.preventDefault();
-    saveHistoryWorkoutEdits(workout, form, status);
+    saveHistoryWorkoutEdits(workout, form, status, live);
   });
   form.addEventListener('input', event => {
     if (event.target.hasAttribute('aria-invalid')) markSetField(event.target, '');
@@ -97,10 +99,17 @@ function renderHistorySetEditor(workout) {
   return form;
 }
 
-function saveHistoryWorkoutEdits(workout, form, status) {
+const editBlockDialog = document.getElementById('edit-block');
+document.querySelector('#previous-block button').onclick = () => {
+  editBlockDialog.querySelector('form')?.remove();
+  editBlockDialog.append(renderHistorySetEditor({exercises:[activeWorkout.exercises.at(-1)]}, true));
+  editBlockDialog.showModal();
+};
+
+function saveHistoryWorkoutEdits(workout, form, status, live) {
   const editedBlocks = [];
-  for (const block of workout.exercises) {
-    const rows = Array.from(form.querySelectorAll('[data-exercise="' + block.exercise + '"]'));
+  for (const [index, block] of workout.exercises.entries()) {
+    const rows = form.children[index].querySelectorAll('.history-set-edit-row');
     if (!block.sets.length) {
       editedBlocks.push(block);
       continue;
@@ -133,6 +142,23 @@ function saveHistoryWorkoutEdits(workout, form, status) {
       rows[0]?.querySelector('.history-set-side-select')?.focus();
       return;
     }
+  }
+  if (live) {
+    const original = workout.exercises[0];
+    if (activeWorkout?.exercises.at(-1) !== original) {
+      status.textContent = 'Tréning sa zmenil. Zatvor okno a otvor opravu znova.';
+      return;
+    }
+    const index = activeWorkout.exercises.length - 1;
+    activeWorkout.exercises[index] = editedBlocks[0];
+    if (!persistWorkout()) {
+      activeWorkout.exercises[index] = original;
+      status.textContent = 'Zmeny sa nepodarilo uložiť.';
+      return;
+    }
+    editBlockDialog.close();
+    renderWorkout();
+    return;
   }
   let editedWorkout;
   try {
@@ -310,7 +336,7 @@ function refreshWorkoutInsights() {
     button.href = '#historia-trening';
     button.className = 'history-workout';
     button.textContent = workout.plan?.name ?? 'Voľný tréning';
-    details.textContent = displayDate(today(new Date(workout.startedAt))) + ' · ' + workTime.format(workout.startedAt);
+    details.textContent = displayDate(today(new Date(workout.startedAt))) + ' · ' + workTime.format(workout.startedAt).slice(0, -3);
     button.append(details);
     button.addEventListener('click', () => {
       viewedWorkoutId = workout.id;

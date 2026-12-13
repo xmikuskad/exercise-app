@@ -46,6 +46,7 @@ function updateCoverageParts(parts, counts) {
     const direct = targets.some(target => counts.get(target)?.main);
     const indirect = targets.some(target => counts.get(target)?.secondary);
     link.dataset.state = direct ? 'main' : indirect ? 'secondary' : 'none';
+    link.dataset.role = direct ? 'hlavné' : indirect ? 'pomocné' : 'bez zapojenia';
     link.setAttribute('aria-label', link.textContent + ' · ' +
       (direct ? 'hlavný sval' : indirect ? 'pomocný sval' : 'bez zapojenia'));
   }

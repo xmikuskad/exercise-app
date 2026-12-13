@@ -21,13 +21,13 @@ header div,main,.nav-inner{max-width:56rem;margin:auto}
 header p{max-width:39rem;margin-bottom:0;color:#d0e7e1}
 .place{display:inline-block;color:#a8e8d4;font-size:.83rem;font-weight:750;letter-spacing:.08em;text-transform:uppercase}
 h1,h2,h3,p{margin-top:0}
-h1{max-width:42rem;margin:.32rem 0 .7rem;font-size:clamp(2.2rem,7.7vw,4rem);line-height:1.02;letter-spacing:-.055em}
+h1{max-width:42rem;margin:.32rem 0 .7rem;font-size:clamp(2.2rem,7.7vw,4rem);line-height:1.02;letter-spacing:-.035em}
 h2{font-size:clamp(1.56rem,4.5vw,2.15rem);line-height:1.13;letter-spacing:-.035em;margin-bottom:.7rem}
 h3{font-size:1.12rem;line-height:1.25;margin-bottom:.45rem}
 nav{position:sticky;top:0;z-index:1;background:var(--white);border-bottom:1px solid var(--line)}
 .nav-inner{display:flex;overflow-x:auto;padding:0 .5rem}
 nav a{flex:0 0 auto;padding:.72rem .6rem;min-height:44px;color:var(--ink);font-size:.83rem;font-weight:750;text-decoration:none}
-nav a:hover{background:#e4f3ed}
+nav a:hover{background:var(--wash)}
 main{padding:1.25rem 1rem 3rem}
 section{margin-bottom:1.65rem}
 .box,.session,.card{background:var(--white);border:1px solid var(--line);border-radius:1rem}
@@ -74,14 +74,14 @@ li+li{margin-top:.2rem}
 .sources{font-size:.93rem}
 .back{display:inline-block;margin:.65rem 0 0;min-height:44px;padding:.5rem 0}
 .group-menu{display:flex;flex-wrap:wrap;gap:.4rem;margin:.75rem 0 1rem}
-.group-menu a,.chip{background:#e5f2ec;border:1px solid #bfdacf;border-radius:.6rem;padding:.44rem .65rem;text-decoration:none;font-size:.88rem}
+.group-menu a,.chip{background:var(--wash);border:1px solid var(--line);border-radius:.6rem;padding:.44rem .65rem;text-decoration:none;font-size:.88rem}
 .group-menu a{min-height:44px;display:flex;align-items:center}
 .category{margin:1.2rem 0}
 .category h2{margin-bottom:.35rem}
 summary .last{color:var(--teal);font-size:.82rem}
 .tools{display:flex;flex-wrap:wrap;gap:.5rem;align-items:end}
-button,input,select{font:inherit;min-height:44px;border:1px solid #a8c6bc;border-radius:.55rem}
-button,.upload{background:#e7f3ee;color:var(--ink);padding:.44rem .65rem;font-size:.88rem;font-weight:700;cursor:pointer}
+button,input,select{font:inherit;min-height:44px;border:1px solid #a9b69f;border-radius:.5rem}
+button,.upload{background:#edf2e6;color:var(--ink);padding:.44rem .65rem;font-size:.88rem;font-weight:700;cursor:pointer}
 input,select{width:100%;min-width:0;background:#fff;color:var(--ink);padding:.36rem .55rem}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #187dde;outline-offset:2px}
 .field{display:block;font-weight:680;font-size:.88rem}
@@ -168,7 +168,7 @@ dialog p:last-of-type{margin-bottom:.85rem}
 .coverage-legend .cover-support{background:#9dd6e6}
 .coverage-legend .cover-pending{background:transparent;border:2px solid #ad5f10}
 .coverage-parts{display:flex;flex-wrap:wrap;gap:.28rem;margin:.4rem 0 .6rem}
-.coverage-parts a{display:inline-flex;align-items:center;min-height:38px;font-size:.82rem;padding:.25rem .46rem;text-decoration:none;background:#edf1f0;border-radius:.36rem;color:var(--ink)}
+.coverage-parts a{display:inline-flex;align-items:center;min-height:44px;font-size:.82rem;padding:.25rem .46rem;text-decoration:none;background:#edf1f0;border-radius:.36rem;color:var(--ink)}
 .coverage-parts a[data-state=main]{background:#007597;color:white}
 .coverage-parts a[data-state=secondary]{background:#b1dfeb}
 .history-checks{max-height:15rem;overflow:auto;padding:.25rem 0}
@@ -203,14 +203,14 @@ main{padding-bottom:5.6rem}
 .plan-picks li,.plan-queue li{display:flex;justify-content:space-between;align-items:center;gap:.52rem;border-top:1px solid var(--line);padding:.35rem 0}
 .plan-picks small,.plan-queue small{display:block;color:var(--muted);font-size:.82rem}
 .plan-picks button{flex:0 0 auto}
-.plan-items li{padding:.45rem .55rem;margin:.4rem 0;background:#eef6f2;border-radius:.55rem}
+.plan-items li{padding:.45rem .55rem;margin:.4rem 0;background:var(--wash);border-radius:.55rem}
 .plan-item-exercise-link{display:flex;width:100%;min-width:0;min-height:44px;flex-direction:column;justify-content:center;overflow-wrap:anywhere;padding:.2rem .35rem;border-radius:.35rem;color:var(--ink);text-decoration:none}
 .plan-item-exercise-link:hover{background:#e2f0e9}
 .plan-item-exercise-details{display:block;color:var(--muted);font-size:.82rem;font-weight:500}
 .plan-item-tools{display:flex;gap:.32rem;align-items:center;flex-wrap:wrap;margin-top:.32rem}
 .plan-item-tools .field{flex:0 0 4.2rem}
 .plan-item-tools .plan-item-reps{flex:1 1 6.5rem}
-.plan-item-tools button{align-self:flex-end;min-width:40px}
+.plan-item-tools button{align-self:flex-end;min-width:44px}
 .plan-item-buttons{display:flex;gap:.32rem}
 .plan-validation{border-top:1px solid var(--line);margin-top:.8rem;padding-top:.65rem}
 .plan-validation figure{max-width:21rem}
@@ -234,7 +234,7 @@ main{padding-bottom:5.6rem}
     <a href="#teraz" class="wordmark"><span aria-hidden="true">E</span> Exehel</a>
     <a id="detail-back" href="#teraz" hidden>Späť</a>
     <a id="resume-workout" href="#teraz" hidden>K cviku</a>
-    <button id="live-map-dock" class="live-map-dock" type="button" aria-haspopup="dialog" aria-label="Mapa aktuálneho tréningu" hidden>
+    <button id="live-map-dock" class="live-map-dock" type="button" aria-haspopup="dialog" aria-label="Mapa aktuálneho tréningu" aria-describedby="live-map-dock-status" hidden>
       <canvas id="live-map-dock-canvas" width="144" height="126" aria-hidden="true"></canvas>
       <span><strong>Mapa tréningu</strong><small id="live-map-dock-status" class="sr-only"></small></span>
     </button>
@@ -247,15 +247,16 @@ main{padding-bottom:5.6rem}
 <section id="teraz">
   <h1>Dnes</h1>
   <p id="workout-status" role="status" class="subtle" hidden></p>
-  <a id="finished-workout-link" class="action-link" href="#historia-trening" hidden>Otvoriť ukončený tréning</a>
+  <a id="finished-workout-link" class="action-link" href="#historia-trening" hidden>Pozrieť tréning</a>
   <div id="workout-start-panel">
     <div class="start-feature">
-      <h2 id="today-plan-name">Tréning podľa plánu</h2>
-      <button id="start-today-plan" class="save" type="button">Začať tréning</button>
+      <h2>Ako chceš dnes cvičiť?</h2>
+      <button id="start-today-plan" type="button"><strong>Podľa plánu</strong><span id="today-plan-name"></span></button>
+      <button id="start-free-workout" type="button"><strong>Podľa voľných strojov</strong><span>Cviky si vyberám postupne</span></button>
     </div>
+    <details id="today-preview"><summary>Pozrieť cviky a vybavenie</summary><ol></ol></details>
     <div class="start-links">
       <a href="#planovac">Vybrať iný plán</a>
-      <button type="button" id="start-free-workout">Začať voľný tréning</button>
       <a href="#rozc">Rozcvička <small>5–7 min</small></a>
     </div>
   </div>
@@ -271,8 +272,12 @@ main{padding-bottom:5.6rem}
       <button id="start-next-plan" class="save" type="button">Začať ďalší cvik</button>
     </div>
     <div id="workout-picker" class="workout-picker">
+      <details id="pick-filters"><summary>Filtrovať podľa partie a vybavenia</summary>
+        <label class="field">Svalová partia<select id="pick-group"><option value="">Všetky partie</option></select></label>
+      </details>
       <label class="field" for="workout-pick">Cvik <select id="workout-pick"><option value="">Vyber cvik</option></select></label>
       <button id="start-picked" class="save" type="button">Začať cvik</button>
+      <button id="repeat-exercise" type="button" class="text-button" hidden></button>
       <p id="workout-pick-error" class="set-field-error" hidden>Vyber cvik.</p>
     </div>
     <div class="tools workout-controls">
@@ -282,7 +287,10 @@ main{padding-bottom:5.6rem}
     <div id="set-panel-parking" hidden>
       <div id="inline-set-panel" class="workout-running">
       <h2 class="sr-only">Dnešné série</h2>
-      <p id="planned-set-dose" class="planned-dose subtle" hidden></p>
+      <div id="previous-block" hidden><span role="status"></span><button type="button" class="text-button">Opraviť</button></div>
+      <div class="exercise-context"><p id="planned-set-dose" class="planned-dose subtle"></p>
+        <button id="swap-current-exercise" class="text-button" type="button">Zmeniť cvik</button>
+      </div>
       <form id="record-set" novalidate>
         <div class="set-last">
           <p id="last-set-values" class="subtle" hidden></p>
@@ -291,17 +299,17 @@ main{padding-bottom:5.6rem}
         <div class="set-sheet set-sheet-head" aria-hidden="true"><span>Séria</span><span id="set-amount-label">Opakovania</span><span id="set-weight-label">Váha (kg)</span></div>
         <div id="set-sheet-rows" aria-label="Série tohto cviku"></div>
         <small id="set-weight-hint" class="set-hint"></small>
-        <p class="set-hint">Riadky, ktoré necháš prázdne, sa preskočia.</p>
-        <div class="tools"><button id="finish-running" class="save" type="button">Uložiť série a ukončiť cvik</button></div>
+
         <div class="set-log-actions">
           <button id="add-set-row" class="text-button" type="button">Pridať sériu</button>
           <button id="repeat-set-values" class="text-button" type="button" hidden>Skopírovať 1. sériu</button>
         </div>
+        <div class="tools"><button id="finish-running" class="save" type="button">Uložiť a vybrať ďalší cvik</button></div>
         <p id="set-status" role="status" class="set-hint"></p>
       </form>
       </div>
       <div id="workout-exercise-options">
-        <button id="swap-current-exercise" class="text-button" type="button" hidden>Vymeniť cvik</button>
+
         <button id="finish-workout-from-exercise" class="text-button" type="button">Ukončiť tréning</button>
       </div>
     </div>
@@ -376,15 +384,18 @@ main{padding-bottom:5.6rem}
 <section id="plan-editor" class="plan-editor">
     <h1 id="plan-editor-title" tabindex="-1">Zostava tréningu</h1>
     <label class="field">Názov tréningu <input id="plan-name" maxlength="70" placeholder="Napr. Celé telo v pondelok" aria-describedby="plan-name-error"><span id="plan-name-error" class="set-field-error" hidden></span></label>
-    <a id="plan-review-link" href="#plan-validation" hidden>Zobraziť svaly a upozornenia ↓</a>
+    <div class="tools"><button id="save-plan-top" class="save" type="button">Uložiť plán</button>
+    <a id="plan-review-link" href="#plan-validation" hidden>Svaly a upozornenia</a></div>
+    <p id="plan-status-top" class="subtle" role="status"></p>
     <ol id="plan-items" class="plan-items"></ol>
+    <details id="plan-add"><summary>Pridať cvik</summary>
     <div class="plan-filter">
-      <label class="field">Pridať cvik <input id="plan-search" type="search" placeholder="Názov cviku" aria-describedby="plan-items-error"><span id="plan-items-error" class="set-field-error" hidden></span></label>
+      <label class="field">Názov cviku <input id="plan-search" type="search" placeholder="Názov cviku" aria-describedby="plan-items-error"><span id="plan-items-error" class="set-field-error" hidden></span></label>
       <label class="field">Partia <select id="plan-group"><option value="">Všetky partie</option></select></label>
     </div>
     <p id="plan-picks-count" class="subtle" role="status"></p>
     <ul id="plan-picks" class="plan-picks"></ul>
-    <button id="plan-picks-more" type="button" hidden>Zobraziť ďalšie cviky</button>
+    <button id="plan-picks-more" type="button" hidden>Zobraziť ďalšie cviky</button></details>
     <div class="tools">
       <button id="save-plan" class="save" type="button">Uložiť plán</button>
       <button id="start-plan" type="button">Spustiť tento plán</button>
@@ -515,7 +526,7 @@ main{padding-bottom:5.6rem}
   </div>
 </section>
 <section id="pokrytie">
-  <h2>Pokrytie posledných tréningov</h2>
+  <h1>Pokrytie svalov</h1>
   <div class="box">
     <div id="history-coverage-controls" hidden>
       <p>Vyber tréningy a pozri si, ktoré svaly ti vo výbere chýbajú.</p>
@@ -677,13 +688,35 @@ main{padding-bottom:5.6rem}
 </dialog>
 <dialog id="exercise-substitutions" aria-labelledby="substitution-title">
   <div class="coverage-dialog-head">
-    <h2 id="substitution-title">Vymeniť cvik</h2>
+    <h2 id="substitution-title">Zmeniť cvik</h2>
     <form method="dialog"><button type="submit">Zavrieť</button></form>
   </div>
   <p id="substitution-original"></p>
+  <div id="swap-filters" hidden>
+    <label class="field">Náhrada<select id="swap-scope"><option value="same">Rovnaké hlavné svaly</option><option value="all">Ľubovoľný cvik</option></select></label>
+  </div>
   <div id="substitution-equipment"></div>
-  <ul id="substitution-choices" class="exercise-options"></ul>
   <p id="substitution-status" class="subtle" role="status"></p>
+  <ul id="substitution-choices" class="exercise-options"></ul>
+</dialog>
+<dialog id="empty-exercise" aria-labelledby="empty-title">
+  <h2 id="empty-title">Žiadna zapísaná séria</h2>
+  <p id="empty-description"></p>
+  <div class="finish-workout-options">
+    <button id="skip-empty" type="button" class="save"></button>
+    <button id="credit-empty" type="button">Označiť ako odcvičené bez sérií</button>
+    <button id="return-empty" type="button">Späť k sériám</button>
+  </div>
+</dialog>
+<dialog id="edit-block" aria-labelledby="edit-title">
+  <h2 id="edit-title">Opraviť série</h2>
+</dialog>
+<dialog id="switch-exercise" aria-labelledby="switch-title">
+  <h2 id="switch-title">Rozpracované série</h2><p></p>
+  <form method="dialog" class="finish-workout-options">
+    <button type="button" class="save">Uložiť a prejsť na nový cvik</button>
+    <button type="button" id="return-to-sets" autofocus>Späť k zápisu</button>
+  </form>
 </dialog>
 <dialog id="finish-workout-dialog" aria-labelledby="finish-workout-title" aria-describedby="finish-workout-description">
   <form method="dialog">
@@ -727,8 +760,8 @@ main{padding-bottom:5.6rem}
 <script>@@WARMUP@@</script>
 <script>@@PERFORMANCE@@</script>
 <script>@@INSIGHTS@@</script>
-<script>@@APP@@</script>
 <script>@@SUBSTITUTIONS@@</script>
+<script>@@APP@@</script>
 <script>@@WEEKLY@@</script>
 <script>@@MUSCLE_PICKER@@</script>
 </body>

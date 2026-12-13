@@ -55,6 +55,9 @@ function decodeWorkout(value, completed) {
     }
     result.finishedAt = value.finishedAt;
   } else {
+    if (result.plan && Array.isArray(value.deferred)) {
+      result.deferred = result.plan.items.map(item => item.exercise).filter(id => value.deferred.includes(id));
+    }
     result.running = value.running == null ? null : decodeTimedExercise(value.running, false);
   }
   return result;
@@ -216,7 +219,8 @@ function renderWorkout() {
   if (activeWorkout) finishedWorkoutLink.hidden = true;
   const options = document.getElementById('workout-exercise-options');
   document.getElementById('workout-picker').hidden = Boolean(running);
-  const planReadyToFinish = Boolean(activeWorkout?.plan && !running && !nextPlanItem(activeWorkout));
+  const planReadyToFinish = Boolean(activeWorkout?.plan && !running &&
+    activeWorkout.plan.items.every(item => activeWorkout.exercises.some(block => block.exercise === item.exercise)));
   document.getElementById('start-picked').classList.toggle('save', !activeWorkout?.plan);
   const finish = document.getElementById('finish-workout');
   finish.hidden = !activeWorkout;
@@ -230,7 +234,18 @@ function renderWorkout() {
   for (const [id, card] of cards) {
     const isRunning = id === running?.exercise;
     card.toggleAttribute('data-running', isRunning);
-    card.querySelector('.start-exercise').hidden = isRunning;
+    const start = card.querySelector('.start-exercise');
+    start.hidden = isRunning;
+    start.textContent = running && !isRunning ? 'Prejsť na tento cvik' : 'Začať cvik';
+    const feedback = card.querySelector('.exercise-feedback');
+    if (running && !isRunning) {
+      feedback.dataset.switch = 'true';
+      exerciseFeedback(id, 'Teraz cvičíš ' + exerciseNames.get(running.exercise) +
+        '. Prázdny cvik sa pri prechode nezapočíta.');
+    } else if (feedback.dataset.switch) {
+      delete feedback.dataset.switch;
+      exerciseFeedback(id, '');
+    }
     card.querySelector('.active-exercise-cue').hidden = !isRunning;
     card.querySelector('.exercise-options-slot').hidden = !isRunning;
     card.querySelector('.discard-exercise').hidden = !isRunning || Boolean(running.sets.length);
@@ -267,8 +282,20 @@ function renderWorkout() {
   renderPlanExecution(activeWorkout);
   refreshHistoryChoices();
   renderSetLog(running);
+  const previous = activeWorkout?.exercises.at(-1);
+  const receipt = document.getElementById('previous-block');
+  receipt.hidden = !running || !previous;
+  if (!receipt.hidden) {
+    receipt.querySelector('span').textContent = exerciseNames.get(previous.exercise).split(' (')[0] +
+      (previous.sets.length ? ' · ' + (previous.sets.length === 1 ? formatSet(previous.sets[0], previous.exercise)
+        : 'počet sérií ' + previous.sets.length) : ' · bez sérií');
+    receipt.querySelector('button').hidden = !previous.sets.length;
+  }
+  const repeat = document.getElementById('repeat-exercise');
+  repeat.hidden = !previous || Boolean(activeWorkout?.plan);
+  if (!repeat.hidden) repeat.textContent = 'Zopakovať ' + exerciseNames.get(previous.exercise).split(' (')[0];
   document.getElementById('finish-running').textContent = hasNextAfter(running)
-    ? 'Uložiť a pokračovať' : 'Uložiť série a ukončiť cvik';
+    ? 'Uložiť a pokračovať' : activeWorkout?.plan ? 'Uložiť série a ukončiť cvik' : 'Uložiť a vybrať ďalší cvik';
   document.dispatchEvent(new Event('exehel:workout'));
   if (running && timerId === null) timerId = setInterval(updateClock, 1000);
   if (!running && timerId !== null) {
@@ -286,6 +313,7 @@ function newWorkout(startedAt, plan = null) {
 function hasNextAfter(running) {
   if (!running || !activeWorkout?.plan) return false;
   return activeWorkout.plan.items.some(item => item.exercise !== running.exercise &&
+    !activeWorkout.deferred?.includes(item.exercise) &&
     !activeWorkout.exercises.some(block => block.exercise === item.exercise));
 }
 
@@ -297,12 +325,14 @@ function exerciseFeedback(id, message) {
 
 function beginExercise(id) {
   if (activeWorkout?.running) {
-    exerciseFeedback(id, 'Najprv ukonči bežiaci cvik. Nájdeš ho v časti Aktuálny tréning.');
+    exerciseFeedback(id, 'Vráť sa cez K cviku a dokonči rozpracovaný zápis.');
     return;
   }
   const now = Date.now();
   activeWorkout ??= newWorkout(now);
   activeWorkout.running = {exercise:id, startedAt:now, sets:[]};
+  if (activeWorkout.deferred) activeWorkout.deferred = activeWorkout.deferred.filter(item => item !== id);
+  workoutPick.value = '';
   cards.get(id).querySelector('.set-log-result').hidden = true;
   showWorkoutStatus('');
   exerciseFeedback(id, '');
@@ -311,10 +341,42 @@ function beginExercise(id) {
   if (location.hash !== '#' + id) location.hash = id;
 }
 
+function hasSetInput() {
+  return readSetDraft().some(row => row.amount.trim() || row.weight.trim());
+}
+
+function deferCurrent() {
+  const id = activeWorkout.running.exercise;
+  if (activeWorkout.plan?.items.some(item => item.exercise === id)) {
+    activeWorkout.deferred = [...new Set([...(activeWorkout.deferred ?? []), id])];
+  }
+  finishExercise(id, false);
+}
+
 function requestExercise(id) {
-  if (activeWorkout?.running) {
-    beginExercise(id);
-    return;
+  const running = activeWorkout?.running;
+  if (running) {
+    if (running.exercise === id) return;
+    if (hasSetInput() || running.sets.length) {
+      const dialog = document.getElementById('switch-exercise');
+      dialog.querySelector('p').textContent = 'Uložiť ' + exerciseNames.get(running.exercise) +
+        ' a začať ' + exerciseNames.get(id) + '?';
+      document.getElementById('return-to-sets').onclick = () => {
+        dialog.close();
+        if (activeWorkout?.running === running) location.hash = running.exercise + '-log';
+      };
+      dialog.querySelector('.save').onclick = () => {
+        dialog.close();
+        if (activeWorkout?.running !== running) return;
+        if (hasSetInput() && finishExercise(running.exercise, true)) {
+          requestExercise(id);
+          if (!activeWorkout.running) location.hash = 'teraz';
+        } else openInvalidSet(running.exercise);
+      };
+      dialog.showModal();
+      return;
+    }
+    deferCurrent();
   }
   const counts = roleCounts(activeWorkout?.exercises ?? []);
   const overlaps = cards.get(id).dataset.main.split(' ')
@@ -369,7 +431,7 @@ function finishExercise(id, completed, {endWorkout = false} = {}) {
       : 'Cvik ukončený.';
     result.hidden = false;
   } else {
-    exerciseFeedback(id, 'Meranie zrušené.');
+    exerciseFeedback(id, 'Cvik zrušený.');
   }
   showWorkoutStatus('');
   if (endWorkout) archiveActiveWorkout();
@@ -386,7 +448,12 @@ warning.addEventListener('close', () => {
 });
 for (const [id, card] of cards) {
   card.querySelector('.start-exercise').addEventListener('click', () => requestExercise(id));
-  card.querySelector('.discard-exercise').addEventListener('click', () => finishExercise(id, false));
+  card.querySelector('.discard-exercise').addEventListener('click', () => {
+    if (activeWorkout?.running?.exercise !== id || hasSetInput()) return;
+    deferCurrent();
+    showWorkoutStatus('Cvik zrušený. Vyber ďalší cvik.');
+    location.hash = 'teraz';
+  });
 }
 
 for (const group of groups) {
@@ -414,23 +481,58 @@ workoutPick.addEventListener('change', () => {
   workoutPick.removeAttribute('aria-describedby');
   document.getElementById('workout-pick-error').hidden = true;
 });
+document.getElementById('repeat-exercise').addEventListener('click', () => {
+  const last = activeWorkout?.exercises.at(-1);
+  if (last && !activeWorkout.running) requestExercise(last.exercise);
+});
+const emptyExercise = document.getElementById('empty-exercise');
+document.getElementById('return-empty').onclick = () => emptyExercise.close();
 document.getElementById('finish-running').addEventListener('click', () => {
   const running = activeWorkout?.running;
+  if (!running) return;
+  if (hasSetInput()) return completeCurrent(running);
+  const planned = activeWorkout.plan?.items.some(item => item.exercise === running.exercise);
+  document.getElementById('empty-description').textContent = exerciseNames.get(running.exercise) +
+    ' sa započíta do mapy a denníka iba po označení za odcvičený.';
+  const skip = document.getElementById('skip-empty');
+  skip.textContent = planned ? 'Odložiť na neskôr' : 'Vybrať iný cvik';
+  skip.onclick = () => {
+    emptyExercise.close();
+    if (activeWorkout?.running !== running || hasSetInput()) return;
+    deferCurrent();
+    if (planned && nextPlanItem(activeWorkout)) startNextPlanExercise();
+    if (!activeWorkout.running) location.hash = 'teraz';
+  };
+  document.getElementById('credit-empty').onclick = () => {
+    emptyExercise.close();
+    if (activeWorkout?.running === running) completeCurrent(running);
+  };
+  emptyExercise.showModal();
+});
+
+function completeCurrent(running) {
   const advance = hasNextAfter(running);
   if (finishExercise(running?.exercise, true)) {
-    if (advance) startNextPlanExercise();
+    if (advance) {
+      startNextPlanExercise();
+      if (!activeWorkout.running) location.hash = 'teraz';
+    }
     else {
       if (workoutStatus.hidden) showWorkoutStatus('Cvik uložený.');
       location.hash = 'teraz';
     }
   }
-});
+}
 function archiveActiveWorkout() {
   if (!activeWorkout) return;
   const {id, startedAt, exercises, plan} = activeWorkout;
   activeWorkout = null;
   selectedArchive = id;
-  showWorkoutStatus(exercises.length ? 'Tréning ukončený.' : 'Tréning ukončený bez cvikov.');
+  const count = exercises.reduce((sum, block) => sum + block.sets.length, 0);
+  const exerciseLabel = exercises.length === 1 ? 'cvik' : exercises.length < 5 ? 'cviky' : 'cvikov';
+  const setLabel = count === 1 ? 'séria' : count >= 2 && count <= 4 ? 'série' : 'sérií';
+  showWorkoutStatus(exercises.length ? 'Tréning ukončený. ' + exercises.length + ' ' + exerciseLabel + ', ' + count + ' ' + setLabel + '.' :
+    'Tréning ukončený bez cvikov.');
   if (exercises.length) {
     const finishedAt = Math.max(Date.now(), exercises.at(-1).finishedAt);
     mergeWorkoutHistory([{id, startedAt, exercises, finishedAt, plan}]);
@@ -453,6 +555,13 @@ function requestWorkoutFinish() {
   finishRequest = {workout:activeWorkout.id, exercise:running.exercise, startedAt:running.startedAt};
   document.getElementById('finish-workout-description').textContent =
     'Rozpracovaný cvik: ' + exerciseNames.get(running.exercise) + '. Už ukončené cviky zostanú v tréningu.';
+  const filled = hasSetInput();
+  const save = finishWorkoutDialog.querySelector('[value=save]');
+  const discard = finishWorkoutDialog.querySelector('[value=discard]');
+  save.textContent = filled ? 'Uložiť cvik a ukončiť' : 'Započítať bez sérií a ukončiť';
+  save.classList.toggle('save', filled);
+  discard.classList.toggle('save', !filled);
+  discard.classList.toggle('danger', filled);
   finishWorkoutDialog.showModal();
 }
 

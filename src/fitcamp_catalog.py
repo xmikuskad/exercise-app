@@ -1,4 +1,5 @@
 from fitcamp_exercises import EXERCISES
+from fitcamp_variants import VARIANTS
 from fitcamp_extra import EXTRA_EXERCISES
 from fitcamp_low_equipment import EXERCISES_LOW_EQUIPMENT
 
@@ -225,3 +226,17 @@ EXERCISES.update({
         'Otáčanie alebo nakláňanie sa ku kladke a presúvanie váhy na jednu nohu. Postav sa bližšie alebo uber váhu.',
         'Doma môžeš použiť gumu bezpečne upevnenú v rovnakej výške. Bez pomôcok skús <a href="#sideplank">bočnú dosku</a>.'),
 })
+
+for key, variant in VARIANTS.items():
+    base = EXERCISES[variant.base]
+    equipment = 'Odporová guma' if key.startswith('band') else 'Jednoručky'
+    EXERCISES[key] = (
+        variant.name, variant.english + ' · ' + base[1].split(' · ', 1)[1],
+        variant.frames, equipment + '.', variant.setup, variant.movement,
+        variant.correction, f'Ďalšia možnosť je <a href="#{variant.base}">{base[0]}</a>.',
+    )
+    PRESCRIPTIONS[key] = variant.reps
+
+GROUPS = tuple((group, title, ids + tuple(k for k, v in VARIANTS.items() if v.base in ids))
+               for group, title, ids in GROUPS)
+PRIORITY += (('accessory', 'Doplnok', tuple(VARIANTS)),)
